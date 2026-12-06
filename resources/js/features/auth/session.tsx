@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { api, ApiError, NetworkError, setSignedOutHandler } from '@/lib/api';
 import i18n, { setLanguage, type LanguageCode } from '@/lib/i18n';
-import { clearToken, isNative } from '@/lib/nativeAuth';
+import { clearToken, isNative, loadToken } from '@/lib/nativeAuth';
 
 export type Profile = {
     id: number;
@@ -57,6 +57,8 @@ export function useMe() {
     return useQuery({
         queryKey: meKey,
         queryFn: async (): Promise<Profile | null> => {
+            // The Android app with no stored token is simply signed out: nothing to ask the server.
+            if (isNative && (await loadToken()) === null) return null;
             try {
                 return await api<Profile>('/auth/me');
             } catch (error) {
@@ -72,7 +74,8 @@ export function useMe() {
 export function useAppStatus() {
     return useQuery({
         queryKey: statusKey,
-        queryFn: () => api<{ needs_setup: boolean; languages: string[] }>('/app/status'),
+        // Public: must never wait for the phone's token storage (the app's first screen depends on it).
+        queryFn: () => api<{ needs_setup: boolean; languages: string[] }>('/app/status', { auth: false }),
         staleTime: Infinity,
     });
 }

@@ -95,11 +95,12 @@ export function LoginPage() {
                 const issued = await api<{ token: string; user: Profile }>('/auth/token', {
                     method: 'POST',
                     body: { username, password, device: await deviceName() },
+                    auth: false,
                 });
                 await saveToken(issued.token);
                 signedIn(issued.user);
             } else {
-                signedIn(await api<Profile>('/auth/login', { method: 'POST', body: { username, password } }));
+                signedIn(await api<Profile>('/auth/login', { method: 'POST', body: { username, password }, auth: false }));
             }
         } catch (error) {
             setError(error);
@@ -161,7 +162,7 @@ export function SetupPage() {
         setBusy(true);
         setError(null);
         try {
-            signedIn(await api<Profile>('/setup', { method: 'POST', body: { ...form, locale: i18n.language } }));
+            signedIn(await api<Profile>('/setup', { method: 'POST', body: { ...form, locale: i18n.language }, auth: false }));
         } catch (error) {
             setError(error);
         } finally {

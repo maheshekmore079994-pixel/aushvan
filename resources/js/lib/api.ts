@@ -35,33 +35,50 @@ function csrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+/** No request may keep a screen on "Loading…" for longer than this. */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
 type Options = {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     body?: unknown;
     /** Sent with requests that create something, so a retry never creates it twice. */
     idempotencyKey?: string;
+    /**
+     * false for public endpoints (app status, setup, sign-in): no token is looked up, so the app can start
+     * without waiting for the phone's secure storage. Everything else sends the token.
+     */
+    auth?: boolean;
+    /** Overrides REQUEST_TIMEOUT_MS for one request. */
+    timeoutMs?: number;
 };
 
 async function send(path: string, options: Options): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (isNative) {
-        const token = await loadToken();
-        if (token) headers.Authorization = `Bearer ${token}`;
+        if (options.auth !== false) {
+            const token = await loadToken();
+            if (token) headers.Authorization = `Bearer ${token}`;
+        }
     } else {
         headers['X-XSRF-TOKEN'] = csrfToken();
     }
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
     try {
         return await fetch(apiUrl(path), {
             method: options.method ?? 'GET',
             headers,
             credentials: isNative ? 'omit' : 'same-origin',
             body: options.body === undefined ? undefined : JSON.stringify(options.body),
+            signal: abort.signal,
         });
     } catch {
-        throw new NetworkError('No connection');
+        throw new NetworkError('No connection'); // unreachable server, or no answer within the timeout
+    } finally {
+        clearTimeout(timer);
     }
 }
 

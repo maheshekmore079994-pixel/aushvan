@@ -25,8 +25,13 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
 - **2026-12-06 (later):** Android app built (D-070): Capacitor shell in `mobile/`, same React build, bearer-token
   sign-in with the token in secure storage, camera permission for scanning, debug APK from `npm run mobile:apk`
   (Android SDK at `F:\Android\Sdk`, JDK 21). Known limits M1–M2 (downloads inside the app, no offline).
-- **Next task:** owner installs the debug APK and tries sign-in, a sale with camera scanning and sign-out on the live
-  server; fix what that shows. Then a release keystore and app icon; then the owner's test of the connected Windows
+- **2026-12-07 (Android fix):** first phone test stayed on "Loading…": every request, including the public
+  `/app/status`, waited for the secure-storage plugin, whose first use generates a key pair in the Android Keystore
+  (slow or never on some phones). Public requests now pass `auth: false`, storage calls time out (3 s) and count as
+  "no token", `/auth/me` is skipped without a token, and every request has a 30 s timeout that ends in the
+  No-connection screen. 8 focused frontend tests (`lib/nativeStartup.test.tsx`); versionCode 2 / 1.1.
+- **Next task:** owner installs the versionCode 2 APK over the old one and tries sign-in, a sale with camera scanning
+  and sign-out on the live server; fix what that shows. Then a release keystore and app icon; then the owner's test of the connected Windows
   package on a shop PC; then the v1.1 items below.
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
