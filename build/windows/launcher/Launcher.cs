@@ -1,12 +1,16 @@
 // AUSHVAN desktop launcher (Windows).
 //
-// Starts the bundled PHP web server on a local port, prepares the database on first run, opens the
-// screens in the default browser, and shows a small window with an Open button and a Stop button.
-// Closing the window stops the server. No internet is used. Everything it does is written to
-// %LOCALAPPDATA%\AUSHVAN\launcher.log for support.
+// Two modes, chosen by a one-line file server.txt (an https:// address) in %LOCALAPPDATA%\AUSHVAN or,
+// as the installed default, beside AUSHVAN.exe:
+//   - connected (server.txt present): opens the shop's live server, so every PC and phone works on the
+//     same data; nothing runs locally and no local database is used;
+//   - local (no server.txt): starts the bundled PHP web server on a local port, prepares the SQLite
+//     database on first run and opens the screens from there; no internet is used.
+// In both modes a small window shows an Open button and a Stop button; closing it stops the local server.
+// Everything the launcher does is written to %LOCALAPPDATA%\AUSHVAN\launcher.log for support.
 //
-// The shop's data (database, application key) lives in %LOCALAPPDATA%\AUSHVAN\data and survives
-// updates and reinstalls; the install folder holds only program files.
+// In local mode the shop's data (database, application key) lives in %LOCALAPPDATA%\AUSHVAN\data and
+// survives updates and reinstalls; the install folder holds only program files.
 //
 // Compiled by build/windows/make-desktop.ps1 with the C# compiler that ships with Windows (.NET Framework 4):
 //   csc.exe /target:winexe /out:AUSHVAN.exe Launcher.cs
@@ -41,6 +45,9 @@ internal static class Program
 
     private static Process server;
     private static int port = DefaultPort;
+
+    /** The live server's https address in connected mode; null in local mode. */
+    internal static string ServerUrl;
     private static readonly object logLock = new object();
 
     /** Called on a worker thread when PHP stops after it was up. */
@@ -53,8 +60,11 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         Directory.CreateDirectory(LocalDir);
         Log("---- launcher started from " + Root);
+        ServerUrl = ReadServerUrl();
+        // The live server speaks TLS 1.2+; the .NET 4 default on older Windows 10 builds is lower.
+        ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
 
-        if (!File.Exists(PhpExe) || !Directory.Exists(AppDir))
+        if (ServerUrl == null && (!File.Exists(PhpExe) || !Directory.Exists(AppDir)))
         {
             MessageBox.Show("The installation is incomplete (php or app folder missing). Please reinstall " + ProductName + ".", ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
@@ -84,7 +94,34 @@ internal static class Program
         catch { }
     }
 
-    internal static string Url { get { return "http://127.0.0.1:" + port + "/"; } }
+    internal static string Url { get { return ServerUrl != null ? ServerUrl + "/" : "http://127.0.0.1:" + port + "/"; } }
+
+    /**
+     * server.txt in the data folder wins over the one installed beside the program, so a shop can switch
+     * one PC without reinstalling. Only https:// is accepted: a plain http address is ignored and logged.
+     */
+    private static string ReadServerUrl()
+    {
+        foreach (var file in new[] { Path.Combine(LocalDir, "server.txt"), Path.Combine(Root, "server.txt") })
+        {
+            if (!File.Exists(file)) continue;
+            var text = File.ReadAllText(file).Trim().TrimEnd('/');
+            if (text.Length == 0) continue;
+            if (text.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && Uri.IsWellFormedUriString(text, UriKind.Absolute))
+            {
+                Log("connected mode: " + text + " (" + file + ")");
+                return text;
+            }
+            Log("ignored " + file + ": not an https:// address");
+        }
+        return null;
+    }
+
+    /** Connected mode: is the live server answering its health check right now? */
+    internal static bool ServerReachable()
+    {
+        return WaitFor(Url + "up", 2, 8000);
+    }
 
     /** Picks the port, points the application at its data, and makes the database tables on first run. */
     internal static string PrepareDatabase()
@@ -222,7 +259,7 @@ internal static class Program
             try
             {
                 var request = (HttpWebRequest)WebRequest.Create(url);
-                request.Proxy = null; // never through a system proxy for 127.0.0.1
+                if (ServerUrl == null) request.Proxy = null; // never through a system proxy for 127.0.0.1
                 request.Timeout = timeoutMs;
                 request.ReadWriteTimeout = timeoutMs;
                 request.KeepAlive = false;
@@ -391,7 +428,7 @@ internal sealed class MainForm : Form
         open.ForeColor = Color.White;
         open.FlatStyle = FlatStyle.Flat;
         open.FlatAppearance.BorderSize = 0;
-        open.Click += (s, e) => Program.OpenBrowser();
+        open.Click += (s, e) => { if (Program.ServerUrl != null) ConnectToServer(); else Program.OpenBrowser(); };
 
         stop.Text = "Stop and close";
         stop.Size = new Size(140, 36);
@@ -411,8 +448,34 @@ internal sealed class MainForm : Form
         FormClosing += (s, e) => { tray.Visible = false; Program.StopServer(); };
     }
 
+    /** Connected mode: check the live server, then open it; the Open button retries after a network problem. */
+    private void ConnectToServer()
+    {
+        Invoke(new Action(() => { open.Enabled = false; }));
+        var worker = new Thread(() =>
+        {
+            Report("Connecting to " + Program.ServerUrl + "…");
+            var up = Program.ServerReachable();
+            Invoke(new Action(() => { open.Enabled = true; }));
+            if (up)
+            {
+                Report("Connected to " + Program.ServerUrl + " — the shop's live data. This window can be minimised.");
+                Program.OpenBrowser();
+            }
+            else
+            {
+                Program.Log("server not reachable: " + Program.ServerUrl);
+                Report("Cannot reach " + Program.ServerUrl + ". Check the internet, then press Open AUSHVAN.");
+            }
+        });
+        worker.IsBackground = true;
+        worker.Start();
+    }
+
     private void StartEverything()
     {
+        if (Program.ServerUrl != null) { ConnectToServer(); return; }
+
         Program.ServerDied = (message) =>
         {
             Report("Stopped: " + message);

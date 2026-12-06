@@ -7,7 +7,7 @@ Status: **accepted 2026-11-11** (owner said to continue; no changes requested). 
 | Layer | Choice | Notes |
 |---|---|---|
 | Language / framework | PHP 8.4, Laravel 13 | Laravel 13 requires PHP ≥ 8.3. |
-| Database | MySQL 8 / MariaDB (production), SQLite (tests, desktop) | One set of migrations. |
+| Database | MySQL 8 / MariaDB (production and development, D-067), SQLite (tests in memory, Windows desktop) | One set of migrations. |
 | Auth | Laravel Sanctum, cookie-based SPA sessions | Same origin; no tokens in browser storage. |
 | Permissions | `spatie/laravel-permission` | Roles and permissions as data. |
 | Exact arithmetic | `brick/math` | Rates and tax maths without floats. |

@@ -216,6 +216,7 @@ the demo script's "Enter twice" step.
 | H1 | The friend's cPanel account has no Terminal/SSH, so setup and updates run from the cron line (`app:ready`, D-064) up to a minute after the files are in place. There is no web page that shows the result; `storage/logs/app-ready.log` is read through File Manager. | A wrong `.env` line is found a minute later in a log file, not on screen. | A small status page or a setup screen for the first run if hosting is sold to more shops. |
 | H2 | `backup:restore` needs a terminal; without one a server backup is restored by downloading it and restoring into the desktop build. | Server restores are a developer task until the restore screen exists. | The restore screen (plan). |
 | H3 | AutoSSL had not issued for `aushvan.naturepestservices.com` at the first look (self-signed shown). Sign-in refuses plain http by design (secure cookie), so nothing can be tested on the host until it issues. | Blocks the hosted demo. | Owner runs AutoSSL / checks the DNS record of the subdomain (HOSTING_CPANEL.md step 2). |
+| H4 | The desktop launcher has two modes (D-068) and no sync between them: a PC that billed in local mode (SQLite) and is then switched to connected mode keeps its old bills only in the local file; nothing moves them to the server. | A shop that changes mode mid-way sees two histories. | Switch mode only after a verified backup of the local data (Settings → Backup); a one-way upload tool is a later task. |
 
 ## Purchases and suppliers (2026-11-26)
 

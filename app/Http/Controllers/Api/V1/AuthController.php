@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -51,6 +52,49 @@ class AuthController extends Controller
             ], 403);
         }
 
+        $user = $this->checkCredentials($request);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+        Audit::log('auth.login', $user);
+
+        return response()->json($this->profile($user));
+    }
+
+    /**
+     * Native clients (the Android app, a desktop shell) sign in here and get a bearer token for /api/v1.
+     * Same credential rules, lock-out and audit as the browser login; no session, so the shop-network
+     * rule for cookies does not apply. Every later request carries `Authorization: Bearer <token>`.
+     */
+    public function token(Request $request): JsonResponse
+    {
+        $user = $this->checkCredentials($request);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        $device = (string) $request->validate(['device' => ['nullable', 'string', 'max:100']])['device'] ?: 'device';
+        $token = $user->createToken($device);
+        $user->forceFill(['last_login_at' => now()])->save();
+        Audit::log('auth.login', $user, new: ['device' => $device, 'token_id' => $token->accessToken->id]);
+
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'user' => $this->profile($user),
+        ], 201);
+    }
+
+    /**
+     * Shared by the browser login and the token login. Returns the user, or the 429 answer when the
+     * username/address pair is locked out; throws the validation error for a wrong username or password.
+     */
+    private function checkCredentials(Request $request): User|JsonResponse
+    {
         $data = $request->validate([
             'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:100'],
@@ -79,20 +123,28 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-        $user->forceFill(['last_login_at' => now()])->save();
-        Audit::log('auth.login', $user);
 
-        return response()->json($this->profile($user));
+        return $user;
     }
 
+    /** Ends the browser session, or revokes the bearer token the request came with. */
     public function logout(Request $request): JsonResponse
     {
-        Audit::log('auth.logout', $request->user());
+        $user = $request->user();
+        $token = $user->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            Audit::log('auth.logout', $user, new: ['token_id' => $token->id]);
+            $token->delete();
+
+            return response()->json(null, 204);
+        }
+
+        Audit::log('auth.logout', $user);
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return response()->json(null, 204);
     }

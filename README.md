@@ -15,12 +15,15 @@ Day-to-day commands, demo logins and a 15-minute demo script are in [HOW_TO_RUN.
 
 ## Run it on a development PC
 
-Needs PHP 8.3+ (with `pdo_sqlite`, `mbstring`, `intl`, `bcmath`), Composer 2 and Node.js 20+.
+Needs PHP 8.3+ (with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `intl`, `bcmath`), MySQL 8 or MariaDB 10.6+,
+Composer 2 and Node.js 20+. Development uses the same database engine as production (MySQL); tests run on
+SQLite in memory and the Windows desktop build carries its own SQLite file.
 
 ```sh
 composer install
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
+# create the database named in .env (default aushvan), e.g. mysql -uroot -e "CREATE DATABASE aushvan CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 php artisan key:generate
 php artisan migrate
 npm run build

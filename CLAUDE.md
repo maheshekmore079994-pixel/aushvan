@@ -70,7 +70,8 @@ its own test file) as background agents. Fix every confirmed finding and give it
 - Backend: PHP + Laravel (modular monolith), REST API. Frontend: React + TypeScript + Vite + Tailwind,
   compiled and served by Laravel. Node.js is a **build tool only** — no Node server, no Next.js, no
   microservices, no paid APIs by default.
-- Database: MySQL in production; every migration and query must also run on SQLite (future Windows build).
+- Database: MySQL in production **and in development** (D-067, `.env.example`); every migration and query must
+  also run on SQLite (tests in memory, the Windows desktop build).
   Follow the portability rules in `TECHNICAL_ARCHITECTURE.md`.
 - Do not install Laravel Boost or other scaffolding that rewrites this file. (The Laravel skeleton ships its
   own `CLAUDE.md`/`AGENTS.md`; they were removed on purpose.)
@@ -117,7 +118,7 @@ Run from the project root.
 
 | Task | Command |
 |---|---|
-| First install | `composer install` · `npm install` · copy `.env.example` to `.env` · `php artisan key:generate` · `php artisan migrate` |
+| First install | `composer install` · `npm install` · copy `.env.example` to `.env` · create the MySQL database named there · `php artisan key:generate` · `php artisan migrate` |
 | Run locally | `npm run build` then `php artisan serve` → http://localhost:8000 (first visit shows shop setup) |
 | Frontend with live reload | `npm run dev` in a second terminal alongside `php artisan serve` |
 | Backend tests | `php artisan test` (SQLite in memory) |

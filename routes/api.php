@@ -25,6 +25,8 @@ Route::prefix('v1')->group(function () {
     Route::get('app/status', [AuthController::class, 'status']);
     Route::post('setup', [AuthController::class, 'setup'])->middleware('throttle:10,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:30,1');
+    // Native clients (Android app): bearer token instead of the cookie session; same lock-out rules.
+    Route::post('auth/token', [AuthController::class, 'token'])->middleware('throttle:30,1');
 
     // Signed-in users
     Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {

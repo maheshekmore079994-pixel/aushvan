@@ -18,7 +18,14 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
 - **Demo shop:** `php artisan migrate:fresh` then `php artisan db:seed --class=DemoDataSeeder`. Logins
   `owner`, `pharmacist`, `manager`, `cashier`, password `demo-pass-123`; pharmacist PIN `1234`. 80 products
   with stock, 6 customers, 62 bills over 14 days (10 today: cash, UPI, card, split, udhar, prescription).
-- **Next task (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
+- **2026-12-06 (live):** AUSHVAN is in production at https://aushvan.trimoragroup.com (Ubuntu 24.04 on AWS through
+  the trimora-infra scripts, MySQL, scheduler and nightly backup on cron; the existing shop's data was migrated). Same
+  day: development switched to MySQL (D-067); desktop launcher connected mode and the connected package for the live
+  shop (D-068); bearer-token sign-in for native clients with tests (D-069). No Android project exists yet.
+- **Next task:** the Android app — a Capacitor (or Trusted Web Activity) wrapper around https://aushvan.trimoragroup.com
+  that signs in through `auth/token`, with a signing key and a debug APK first; then the owner's test of the connected
+  Windows package on a shop PC; then the v1.1 items below.
+- **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
   on bills), POS extras (hold/resume, discount limits), restore screen; then the hosted deployment (subdomain on
   naturepestservices.com, https, cron for backups) and the demo. Desktop: owner test of the zip and the Inno installer still pending.

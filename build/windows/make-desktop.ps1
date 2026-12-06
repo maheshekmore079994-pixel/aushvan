@@ -2,14 +2,19 @@
 # then (if Inno Setup is installed) a one-file installer AUSHVAN-Setup-<version>.exe.
 #
 #   powershell -ExecutionPolicy Bypass -File build\windows\make-desktop.ps1 [-Version 0.9.0] [-PhpDir <folder with php.exe>]
+#                                                                           [-ServerUrl https://aushvan.example.com]
+# -ServerUrl writes server.txt beside AUSHVAN.exe: the launcher then opens the shop's live server (connected
+# mode, one shared database for every device) instead of starting the bundled PHP + SQLite (local mode).
 #
 # Needs: PHP 8.3+ with pdo_sqlite/mbstring/intl/bcmath/gd/fileinfo/openssl/curl/zip, Composer, Node, and the
 # C# compiler that ships with Windows (.NET Framework 4). Output: build\windows\dist\AUSHVAN\ and build\windows\out\.
 param(
     [string]$Version = '0.9.0',
-    [string]$PhpDir = ''
+    [string]$PhpDir = '',
+    [string]$ServerUrl = ''
 )
 $ErrorActionPreference = 'Stop'
+if ($ServerUrl -and $ServerUrl -notmatch '^https://[a-z0-9.-]+(:\d+)?$') { throw "-ServerUrl must be an https:// address without a path, got '$ServerUrl'" }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $dist = Join-Path $PSScriptRoot 'dist\AUSHVAN'
 $out = Join-Path $PSScriptRoot 'out'
@@ -130,6 +135,10 @@ $iconArg = if (Test-Path $icon) { "/win32icon:`"$icon`"" } else { '' }
 & $csc /nologo /target:winexe /optimize+ "/out:$(Join-Path $dist 'AUSHVAN.exe')" $iconArg /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $PSScriptRoot 'launcher\Launcher.cs')
 if ($LASTEXITCODE -ne 0) { throw 'launcher compile failed' }
 Set-Content (Join-Path $dist 'VERSION.txt') $Version -Encoding ascii
+if ($ServerUrl) {
+    Set-Content (Join-Path $dist 'server.txt') $ServerUrl -Encoding ascii
+    Step "Connected mode: the launcher will open $ServerUrl"
+}
 
 $size = [math]::Round((Get-ChildItem $dist -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 Step "Package folder ready: $dist ($size MB)"
