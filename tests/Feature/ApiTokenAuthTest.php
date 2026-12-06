@@ -48,6 +48,20 @@ class ApiTokenAuthTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'auth.login')->exists());
     }
 
+    public function test_device_name_is_optional(): void
+    {
+        $user = $this->cashier();
+
+        $this->withHeader('Origin', self::OUTSIDE)->postJson('/api/v1/auth/token', ['username' => 'ravi', 'password' => 'ravi-pass-123'])
+            ->assertCreated()->assertJsonPath('token_type', 'Bearer');
+        $this->withHeader('Origin', self::OUTSIDE)->postJson('/api/v1/auth/token', ['username' => 'ravi', 'password' => 'ravi-pass-123', 'device' => null])
+            ->assertCreated();
+        $this->withHeader('Origin', self::OUTSIDE)->postJson('/api/v1/auth/token', ['username' => 'ravi', 'password' => 'ravi-pass-123', 'device' => '  '])
+            ->assertCreated();
+
+        $this->assertSame(['device', 'device', 'device'], $user->tokens()->pluck('name')->all());
+    }
+
     public function test_wrong_password_and_switched_off_user_get_no_token(): void
     {
         $user = $this->cashier();

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { api, ApiError, NetworkError, setSignedOutHandler } from '@/lib/api';
 import i18n, { setLanguage, type LanguageCode } from '@/lib/i18n';
+import { clearToken, isNative } from '@/lib/nativeAuth';
 
 export type Profile = {
     id: number;
@@ -92,6 +93,7 @@ export function useSignOut() {
         await api('/auth/logout', { method: 'POST' }).catch((error) => {
             if (error instanceof NetworkError) throw error; // not signed out on the server: say so, do not pretend
         });
+        if (isNative) await clearToken(); // the server has revoked the token; drop the phone's copy
         // Mark "nobody signed in" on the query the app is watching, so the sign-in screen shows at once.
         // (Clearing the whole cache first detached the app from that query and nothing happened on screen.)
         queryClient.setQueryData(meKey, null);

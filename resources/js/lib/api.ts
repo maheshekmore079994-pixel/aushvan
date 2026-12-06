@@ -1,4 +1,13 @@
-/** Thin wrapper over fetch for the Laravel API (same origin, session cookie, CSRF). */
+/**
+ * Thin wrapper over fetch for the Laravel API. In the browser: same origin, session cookie, CSRF.
+ * In the Android app (lib/nativeAuth): the live server's address and a bearer token, no cookies.
+ */
+import { API_BASE, clearToken, isNative, loadToken } from '@/lib/nativeAuth';
+
+/** Absolute address of an API path, for links the browser follows itself (downloads). */
+export function apiUrl(path: string): string {
+    return `${API_BASE}/api/v1${path}`;
+}
 
 export class ApiError extends Error {
     constructor(
@@ -34,18 +43,21 @@ type Options = {
 };
 
 async function send(path: string, options: Options): Promise<Response> {
-    const headers: Record<string, string> = {
-        Accept: 'application/json',
-        'X-XSRF-TOKEN': csrfToken(),
-    };
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (isNative) {
+        const token = await loadToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+    } else {
+        headers['X-XSRF-TOKEN'] = csrfToken();
+    }
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
     try {
-        return await fetch(`/api/v1${path}`, {
+        return await fetch(apiUrl(path), {
             method: options.method ?? 'GET',
             headers,
-            credentials: 'same-origin',
+            credentials: isNative ? 'omit' : 'same-origin',
             body: options.body === undefined ? undefined : JSON.stringify(options.body),
         });
     } catch {
@@ -64,7 +76,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     let response = await send(path, options);
 
     // Session token went stale (page open for a long time): refresh it once and retry.
-    if (response.status === 419) {
+    if (response.status === 419 && !isNative) {
         try {
             await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
         } catch {
@@ -73,7 +85,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
         response = await send(path, options);
     }
 
-    if (response.status === 401 && path !== '/auth/me' && path !== '/auth/login') onSignedOut?.();
+    if (response.status === 401 && path !== '/auth/me' && path !== '/auth/login' && path !== '/auth/token') {
+        if (isNative) await clearToken(); // revoked or expired on the server: forget it on the phone too
+        onSignedOut?.();
+    }
 
     if (response.status === 204) return undefined as T;
 

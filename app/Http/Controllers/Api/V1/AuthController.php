@@ -77,7 +77,10 @@ class AuthController extends Controller
             return $user;
         }
 
-        $device = (string) $request->validate(['device' => ['nullable', 'string', 'max:100']])['device'] ?: 'device';
+        $device = trim((string) ($request->validate(['device' => ['nullable', 'string', 'max:100']])['device'] ?? ''));
+        if ($device === '') {
+            $device = 'device';
+        }
         $token = $user->createToken($device);
         $user->forceFill(['last_login_at' => now()])->save();
         Audit::log('auth.login', $user, new: ['device' => $device, 'token_id' => $token->accessToken->id]);

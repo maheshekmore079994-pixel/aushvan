@@ -32,3 +32,15 @@ Thumbs.db
 /build/windows/out
 /build/hosting/stage
 /build/hosting/out
+
+# Android app: built web assets (npm run mobile:build) and Gradle outputs
+/mobile/www
+/mobile/android/app/build
+/mobile/android/build
+/mobile/android/.gradle
+/mobile/android/local.properties
+/mobile/android/app/src/main/assets/public
+/mobile/android/app/src/main/assets/capacitor.config.json
+/mobile/android/app/src/main/assets/capacitor.plugins.json
+/mobile/android/capacitor-cordova-android-plugins
+/mobile/android/hs_err_pid*.log

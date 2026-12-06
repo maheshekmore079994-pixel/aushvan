@@ -5,6 +5,7 @@ import { Mascot } from '@/components/Mascot';
 import { Alert, Button, Card, TextField } from '@/components/ui';
 import { api, ApiError, NetworkError } from '@/lib/api';
 import i18n from '@/lib/i18n';
+import { deviceName, isNative, saveToken } from '@/lib/nativeAuth';
 import { useSignedIn, type Profile } from './session';
 
 function AuthFrame({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
@@ -89,7 +90,17 @@ export function LoginPage() {
         setBusy(true);
         setError(null);
         try {
-            signedIn(await api<Profile>('/auth/login', { method: 'POST', body: { username, password } }));
+            if (isNative) {
+                // The Android app: a bearer token kept in the phone's secure storage (D-069).
+                const issued = await api<{ token: string; user: Profile }>('/auth/token', {
+                    method: 'POST',
+                    body: { username, password, device: await deviceName() },
+                });
+                await saveToken(issued.token);
+                signedIn(issued.user);
+            } else {
+                signedIn(await api<Profile>('/auth/login', { method: 'POST', body: { username, password } }));
+            }
         } catch (error) {
             setError(error);
             setPassword('');

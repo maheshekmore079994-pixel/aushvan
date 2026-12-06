@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { Download, PackagePlus, Search } from 'lucide-react';
 import { ScanButton } from '@/components/CameraScanner';
+import { apiUrl } from '@/lib/api';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -52,7 +53,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
                 <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
                 <div className="flex gap-2">
                     <a
-                        href="/api/v1/products/export"
+                        href={apiUrl('/products/export')}
                         className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-white px-4 font-semibold hover:bg-primary-soft/40"
                     >
                         <Download className="size-5" aria-hidden />

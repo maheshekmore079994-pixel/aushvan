@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AUSHVAN</string>
+    <string name="title_activity_main">AUSHVAN</string>
+    <string name="package_name">com.trimora.aushvan</string>
+    <string name="custom_url_scheme">com.trimora.aushvan</string>
+</resources>

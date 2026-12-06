@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, apiUrl } from '@/lib/api';
 
 export type ColumnType = 'text' | 'date' | 'datetime' | 'money' | 'int' | 'percent' | 'label';
 export type Column = { key: string; type: ColumnType; prefix?: string };
@@ -55,5 +55,5 @@ export const useReport = (key: string, filters: ReportFilters) =>
     });
 
 export function exportUrl(key: string, filters: ReportFilters, format: 'csv' | 'xlsx' | 'pdf', language: string): string {
-    return `/api/v1/reports/${key}/export?${reportQuery(filters)}&format=${format}&lang=${language}`;
+    return apiUrl(`/reports/${key}/export?${reportQuery(filters)}&format=${format}&lang=${language}`);
 }

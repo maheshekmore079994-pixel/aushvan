@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Badge, Button, Card, PageHeader, Spinner, TextField } from '@/components/ui';
 import { useToast } from '@/components/toast';
-import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
+import { api, ApiError, apiUrl, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { dashboardKey } from '@/features/dashboard/api';
 import { backupsKey, useBackups, type BackupOverview, type BackupRow } from './api';
 
@@ -125,7 +125,7 @@ export function BackupPage() {
                                     <td className="px-3 py-2 text-right">
                                         {row.downloadable && (
                                             <a
-                                                href={`/api/v1/backups/${row.id}/download`}
+                                                href={apiUrl(`/backups/${row.id}/download`)}
                                                 className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-primary hover:bg-primary-soft"
                                             >
                                                 <Download className="size-4" aria-hidden />
