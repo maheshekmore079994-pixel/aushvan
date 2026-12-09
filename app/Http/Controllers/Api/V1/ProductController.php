@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\SaveProduct;
+use App\Actions\UpdatePrices;
 use App\Domain\Catalog\Barcode;
 use App\Domain\Catalog\ProductImporter;
 use App\Domain\Catalog\ProductPresenter;
@@ -186,6 +187,63 @@ class ProductController extends Controller
             });
             fclose($out);
         }, 'products-'.now(config('shop.timezone'))->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** The bulk price screen: active products with their current prices and the prices on the batches in stock. */
+    public function priceSheet(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', Rule::in([Product::TYPE_MEDICAL, Product::TYPE_GENERAL])],
+            'category_id' => ['nullable', 'integer'],
+        ]);
+        $user = $request->user();
+        $query = ProductQuery::withStock(ProductQuery::forStore($user->store_id))->where('is_active', true)->with(['units.unit', 'batches'])
+            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
+            ->when($filters['category_id'] ?? null, fn ($q, $id) => $q->where('category_id', $id));
+        if (! $user->can(Permission::PRODUCTS_MANAGE)) {
+            $query->where('type', Product::TYPE_MEDICAL); // medicines.manage alone: medicines only
+        }
+        if (($filters['search'] ?? '') !== '') {
+            ProductQuery::search($query, $filters['search']);
+        }
+        $products = $query->orderBy('name')->limit(300)->get();
+
+        return response()->json(['data' => $products->map(function (Product $p) {
+            $inStock = $p->batches->filter(fn ($b) => $b->qty_sellable > 0);
+            $prices = $inStock->pluck('selling_price_paise');
+
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'type' => $p->type,
+                'sku' => $p->sku,
+                'version' => $p->version,
+                'pricing_unit' => $p->pricingUnit()->unit->code,
+                'mrp_paise' => $p->mrp_paise,
+                'selling_price_paise' => $p->selling_price_paise,
+                'stock_qty' => (int) $p->stock_qty,
+                'batch_count' => $inStock->count(),
+                'batch_price_min_paise' => $prices->min(),
+                'batch_price_max_paise' => $prices->max(),
+            ];
+        }), 'total' => $products->count()]);
+    }
+
+    /** Applies the typed prices; all or nothing, with the refused line named. */
+    public function updatePrices(Request $request, UpdatePrices $action): JsonResponse
+    {
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:200'],
+            'apply_to_stock' => ['required', 'boolean'],
+            'items' => ['required', 'array', 'min:1', 'max:300'],
+            'items.*.id' => ['required', 'integer', 'distinct'],
+            'items.*.version' => ['required', 'integer'],
+            'items.*.mrp_paise' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'items.*.selling_price_paise' => ['required', 'integer', 'min:1', 'max:100000000'],
+        ]);
+
+        return response()->json($action->handle($request->user(), $data['items'], (bool) $data['apply_to_stock'], $data['note'] ?? null), 201);
     }
 
     /** What the label printing screen needs for the chosen products: name, price and the barcode to print. */

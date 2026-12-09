@@ -33,6 +33,7 @@ import { CustomerPage, UdharPage } from '@/features/sales/UdharPages';
 import { BackupPage } from '@/features/settings/BackupPage';
 import { MasterDataPage } from '@/features/settings/MasterDataPage';
 import { StockCountPage } from '@/features/products/StockCountPage';
+import { BulkPricesPage } from '@/features/products/BulkPricesPage';
 import { DoctorsPage } from '@/features/settings/DoctorsPage';
 import { RolesPage } from '@/features/settings/RolesPage';
 import { ShopSettingsPage } from '@/features/settings/ShopSettingsPage';
@@ -271,6 +272,14 @@ export function App() {
                         element={
                             <Guard permission="products.manage">
                                 <LabelsPage />
+                            </Guard>
+                        }
+                    />
+                    <Route
+                        path="products/prices"
+                        element={
+                            <Guard permission={['products.manage', 'medicines.manage']}>
+                                <BulkPricesPage />
                             </Guard>
                         }
                     />

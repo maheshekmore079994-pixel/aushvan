@@ -358,7 +358,8 @@
         "entry_not_reversible": "Bills and credit notes are not undone here: cancel the bill or make a return.",
         "entry_already_reversed": "This entry was already reversed.",
         "entry_not_found": "This entry does not belong to the customer.",
-        "doctor_missing": "This doctor is no longer on the list."
+        "doctor_missing": "This doctor is no longer on the list.",
+        "product_not_found": "One of the products no longer exists. Reload the page."
     },
     "products": {
         "type": {
@@ -1452,6 +1453,31 @@
         "save": "Save count",
         "saved": "Count saved: {{changed}} corrected, {{same}} matched.",
         "help": "Expired stock can be counted down but never up. The product's own page shows every correction."
+    },
+    "prices": {
+        "title": "Price update",
+        "intro": "Change MRP and selling prices for many products at once. Type a new price, or raise every shown selling price by a percentage, then save once.",
+        "percent": "Change selling by %",
+        "apply_percent": "Apply to {{count}} shown",
+        "selling_to_mrp": "Selling = MRP",
+        "clear": "Clear typed prices",
+        "mrp": "MRP",
+        "selling": "Selling",
+        "new_mrp": "New MRP",
+        "new_selling": "New selling",
+        "batches_in_stock": "Batches in stock",
+        "no_batches": "none",
+        "batch_prices_one": "{{count}} at {{price}}",
+        "batch_prices_range": "{{count}}, {{min}} – {{max}}",
+        "bad_number": "Not a price",
+        "apply_to_stock": "Also change the batches in stock",
+        "apply_to_stock_help": "The sale screen charges the batch price. Leave this off when the new price is only for stock that arrives later.",
+        "note": "Note",
+        "note_placeholder": "New rate list from January",
+        "summary": "{{count}} products will change",
+        "save": "Save prices",
+        "saved": "Prices saved for {{count}} products ({{batches}} batches).",
+        "help": "A selling price can never be above the MRP. Every change is kept in the product's price history."
     },
     "doctors": {
         "title": "Doctors",

@@ -35,7 +35,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | S5 | Opening stock assumes the cost typed includes GST; it has no supplier or invoice. | Acceptable for opening stock only. | Purchases (Phase 4) record supplier, invoice and tax. |
 | S6 | Single-lot adjustment quantities are typed in the smallest unit (tablets, grams); the Stock count screen takes packs and loose. | Slower for large quantities on the single-lot dialog. | Review after owner feedback. |
 | S7 | The demo seeder assigns drug schedules, GST rates, HSN codes and prices for illustration. | Must not be copied into a real shop. | Stated in the seeder; real data is entered by the shop. |
-| S8 | Product images and bulk price update are not built (barcode labels and the stock count screen were, 2026-12-09). | — | V1 items after the MVP. |
+| S8 | Product images are not built (barcode labels, the stock count screen and the bulk price update were, 2026-12-09). | — | V1 item after the MVP. |
 | S9 | The "same composition" list is not built. | — | Requirement D7 (V1). |
 | S10 | Export downloads through a plain link; with an expired session the browser shows a short JSON message instead of the sign-in screen. | Cosmetic. | Handle with the reports module. |
 | S11 | Expiry-date comparisons in stock queries were tested on SQLite only. | A MySQL-specific date difference would not be seen. | Covered by the pending MySQL run (P1). |
@@ -126,7 +126,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | # | Issue | Impact | Action |
 |---|---|---|---|
 | V1 | A PDF of a 5,000-line report has not been timed. | A very large export may be slow or run out of memory. | Measure in the Phase 8 performance pass. |
-| V2 | Changing a product's selling price does not change batches already in stock; the sale screen charges the batch price. | A price change applies to new stock only. | Owner to decide; bulk price update is a V1 item. |
+| V2 | Saving a product with a new selling price does not change batches already in stock; the sale screen charges the batch price. | A single-product edit applies to new stock only. | Closed for the common case 2026-12-09: Products → Price update changes the batches in stock too (ticked by default, D-077). |
 | V3 | An unknown username answers slightly faster than a wrong password. | Usernames could be guessed by timing; login is throttled. | Phase 8 security review. |
 | V4 | Two first-run setups at the same instant could both pass on MySQL. | One-time event on a new install. | Guard when MySQL testing starts. |
 | V6 | Roles are shared by every shop in one database. | Fine for one shop per install; wrong if two shops ever share a database. | Decide before any multi-shop use. |

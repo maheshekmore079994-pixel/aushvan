@@ -181,6 +181,8 @@ product instead. Supplier invoice numbers and customer mobile numbers get the sa
 **Opening setup (first day):** shop details → import or add products → enter opening stock (lot, expiry,
 quantity, cost) → opening balances of customers and suppliers. Each creates proper "opening" entries.
 
+**Price update (many products):** Products → Price update; type new MRP / selling prices or apply a percentage to every shown row, keep "Also change the batches in stock" on unless the new price is only for stock that arrives later, Save. A selling price above the MRP is refused; every change goes to the price history.
+
 **Stock count (whole shelf):** Products → Stock count lists every lot with stock; type packs and loose for what you find, one note for the whole count, Save. Each difference becomes a count correction; matching lots are untouched; an expired lot can only be counted down.
 
 **Stock adjustment:** choose lot, new counted quantity or +/− difference, reason (damage, count

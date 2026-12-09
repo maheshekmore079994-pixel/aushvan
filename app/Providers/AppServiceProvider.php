@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Reading suppliers is open to whoever enters purchases or keeps the supplier list.
         Gate::define('suppliers.view', fn (User $user) => $user->can(Permission::PURCHASES_MANAGE) || $user->can(Permission::SUPPLIERS_MANAGE));
+        Gate::define('prices.manage', fn (User $user) => $user->can(Permission::PRODUCTS_MANAGE) || $user->can(Permission::MEDICINES_MANAGE));
 
         // The doctor list is read by whoever bills, keeps medicines or may see prescriptions.
         Gate::define('doctors.view', fn (User $user) => $user->can(Permission::SALES_CREATE) || $user->can(Permission::MEDICINES_MANAGE) || $user->can(Permission::PRESCRIPTIONS_VIEW));

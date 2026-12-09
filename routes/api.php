@@ -64,6 +64,8 @@ Route::prefix('v1')->group(function () {
         Route::get('products/import/template', [ProductController::class, 'importTemplate'])->middleware('can:'.Permission::PRODUCTS_MANAGE);
         Route::post('products/import', [ProductController::class, 'import'])->middleware(['can:'.Permission::PRODUCTS_MANAGE, 'throttle:10,1']);
         Route::get('products/labels', [ProductController::class, 'labels']);
+        Route::get('products/prices', [ProductController::class, 'priceSheet'])->middleware('can:prices.manage');
+        Route::post('products/prices', [ProductController::class, 'updatePrices'])->middleware(['can:prices.manage', 'idempotent:required']);
         Route::get('products/{product}', [ProductController::class, 'show']);
         Route::post('products/{product}/barcode', [ProductController::class, 'makeBarcode'])
             ->middleware('can:'.Permission::PRODUCTS_MANAGE);

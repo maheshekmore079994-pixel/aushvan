@@ -483,3 +483,49 @@ describe('stock count', () => {
         expect(calls.some((c) => c.path.startsWith('/stock/count'))).toBe(false);
     });
 });
+
+describe('bulk price update', () => {
+    const sheet = {
+        data: [
+            { id: 1, name: 'Crocin 500 Tablet', type: 'medical', sku: 'M00001', version: 3, pricing_unit: 'STRIP', mrp_paise: 3000, selling_price_paise: 3000, stock_qty: 100, batch_count: 2, batch_price_min_paise: 2900, batch_price_max_paise: 3000 },
+            { id: 2, name: 'Lux soap', type: 'general', sku: 'G00002', version: 1, pricing_unit: 'PCS', mrp_paise: 4000, selling_price_paise: 3800, stock_qty: 0, batch_count: 0, batch_price_min_paise: null, batch_price_max_paise: null },
+        ],
+        total: 2,
+    };
+
+    it('raises every shown selling price by a percentage, never above MRP, and saves only the changed rows', async () => {
+        const calls = mockServer({
+            ...base(['products.manage']),
+            'GET /products/prices': ok(sheet),
+            'POST /products/prices': () => ({ status: 201, body: { updated: 1, unchanged: 0, batches_updated: 2 } }),
+        });
+        renderApp('/products/prices');
+        const user = userEvent.setup();
+        await screen.findByText('Crocin 500 Tablet');
+        expect(screen.getByText(/2, ₹29.00 – ₹30.00/)).toBeInTheDocument();
+
+        await user.type(screen.getByLabelText('Change selling by %'), '10');
+        await user.click(screen.getByRole('button', { name: 'Apply to 2 shown' }));
+        // Crocin: 30 + 10% = 33 but MRP is 30, so it stays 30 (no change). Soap: 38 + 10% = 41.8 → ₹42, over the MRP of 40 → 40.
+        expect(screen.getByLabelText('New selling Crocin 500 Tablet')).toHaveValue('30');
+        expect(screen.getByLabelText('New selling Lux soap')).toHaveValue('40');
+        expect(screen.getByText('1 products will change')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Save prices' }));
+        await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/products/prices')).toBe(true));
+        const post = calls.find((c) => c.method === 'POST' && c.path === '/products/prices')!;
+        expect(post.body).toEqual({ note: null, apply_to_stock: true, items: [{ id: 2, version: 1, mrp_paise: 4000, selling_price_paise: 4000 }] });
+        expect(post.headers['Idempotency-Key']).toBeTruthy();
+        await screen.findByText(/Prices saved for 1 products/);
+    });
+
+    it('refuses a selling price above the MRP before anything is sent', async () => {
+        mockServer({ ...base(['medicines.manage']), 'GET /products/prices': ok(sheet) });
+        renderApp('/products/prices');
+        const user = userEvent.setup();
+        await screen.findByText('Crocin 500 Tablet');
+        await user.type(screen.getByLabelText('New selling Crocin 500 Tablet'), '31');
+        expect(screen.getByText('Selling price cannot be more than MRP.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save prices' })).toBeDisabled();
+    });
+});
