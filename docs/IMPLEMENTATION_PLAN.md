@@ -192,7 +192,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [x] Returns review and test round (2026-11-19): reviewer found 7 (duplicate line doubled the refund — high; per-note round-off; lock order; soft-deleted customer; 3 low), tester found 1 (ledger silently skipped a deleted customer), screen reviewer found 8 (a stale "to give back" figure could be confirmed for a moment; expired general goods defaulted to the shelf; duplicate labels for two lines of one product; 5 low) — all fixed, the money ones with tests; the rest are X1–X10 in KNOWN_ISSUES
 - [ ] Product photos (upload, thumbnails on lists and quick items)
 - [ ] Batch-wise barcodes and labels with batch / expiry printed
-- [ ] WhatsApp bill sharing, payment reminders (seen in both reference products)
+- [x] WhatsApp bill sharing and udhar reminders as wa.me links (2026-12-09, D-075; `components/WhatsApp.tsx`, `whatsapp.test.ts`). Automated reminders stay "Later" (paid gateway, consent).
 - [x] Settings → Lists for categories, GST rates, units, drug schedules (2026-12-09, D-074; `MasterDataTest`, `master.test.tsx`); CSV product import built the same day
 
 ## Phase 4 — Purchases and suppliers

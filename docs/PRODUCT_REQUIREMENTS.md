@@ -38,7 +38,7 @@ Detailed step-by-step behaviour is in `BUSINESS_WORKFLOWS.md`; screens in `UI_UX
 | B15 | Cancel bill: same business day, permission + reason, full reversal, audit entry | Built 2026-11-19 |
 | B16 | Keyboard shortcuts, each also a visible button | MVP |
 | B17 | Prescription / pharmacist step when a line's schedule requires it (see P) | MVP |
-| B18 | Share bill by WhatsApp link (opens WhatsApp with bill text; no paid API) | V1 |
+| B18 | Share bill by WhatsApp link (opens WhatsApp with bill text; no paid API) | V1 — **built** 2026-12-09 (wa.me link, D-075) |
 | B19 | Manual "misc item" line (name + price + tax rate) by permission, general goods only, no stock effect | V1 |
 | B20 | Exchange flow (return + new sale linked on one screen) | V1 |
 
@@ -139,7 +139,7 @@ Detailed step-by-step behaviour is in `BUSINESS_WORKFLOWS.md`; screens in `UI_UX
 | J3 | Corrections only by reversal/adjustment entries with reason and permission — **built 2026-11-26** (D-063) | MVP |
 | J4 | Credit limit warning with permissioned override | MVP |
 | J5 | Udhar list sorted by amount / days since last payment; overdue flag (configurable days) — **built** (sorted by amount; days shown; `udhar_overdue_days` setting) | MVP |
-| J6 | Statement print; share as WhatsApp text link | MVP / V1 |
+| J6 | Statement print; share as WhatsApp text link | MVP / V1 — statement print built; WhatsApp reminder text built 2026-12-09 (D-075) |
 | J7 | Payment receipt print | V1 |
 | J8 | Automated SMS/WhatsApp reminders | Later (needs paid service + consent) |
 

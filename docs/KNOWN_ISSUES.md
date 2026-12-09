@@ -30,7 +30,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 |---|---|---|---|
 | S1 | Closed 2026-11-11: billing is built. | — | — |
 | S2 | Products cannot be imported from CSV/Excel; only exported. | Opening data must be typed product by product. | Next task. |
-| S3 | ~~No settings screens for categories, tax rates, units or drug schedules.~~ Closed 2026-12-09 (D-074): Settings → Lists. Still open: a unit added there shows its code (e.g. PAIR) on bills and lists until a word for it is added to the three language files; the seeded units have translated words. | A new unit reads as its code. | Fall back to the unit's own name / local name from the catalogue options in `useUnitLabel`. |
+| S3 | ~~No settings screens for categories, tax rates, units or drug schedules.~~ Closed 2026-12-09 (D-074): Settings → Lists. A unit added there shows its own name (local name in Marathi / Hindi) wherever the catalogue options are loaded, and its code elsewhere. | — | — |
 | S4 | One pack level per product (tablet + strip). No box/carton unit. | Purchases in boxes cannot be entered yet. | Phase 4. |
 | S5 | Opening stock assumes the cost typed includes GST; it has no supplier or invoice. | Acceptable for opening stock only. | Purchases (Phase 4) record supplier, invoice and tax. |
 | S6 | Adjustment quantities are typed in the smallest unit (tablets, grams). | Slower for large quantities. | Review after owner feedback. |
@@ -196,7 +196,7 @@ the demo script's "Enter twice" step.
 | # | Issue | Impact | Action |
 |---|---|---|---|
 | Z1 | Customers cannot be imported from a CSV yet (I5); each is added on the screen, with an opening balance. | A shop with hundreds of udhar customers types them one by one. | Import with a dry run when a shop asks. |
-| Z2 | The statement prints from the browser; there is no WhatsApp share text (J6) and no payment receipt print (J7). | Receipts are the printed statement. | V1. |
+| Z2 | ~~No WhatsApp share text (J6).~~ Closed 2026-12-09 (D-075): "Remind on WhatsApp" on the customer page opens WhatsApp with the balance text; the bill page has a WhatsApp button with the bill text. Still open: no payment receipt print (J7); receipts are the printed statement. | — | V1. |
 | Z3 | "Days since last payment" counts from the day the customer was added when nothing was paid yet, not from the oldest unpaid bill. | A long-standing customer who recently got udhar is flagged overdue sooner than an aged-bill rule would. | Age by the oldest open bill when the udhar screen is reworked. |
 
 ## Day closing and expenses (2026-11-26)

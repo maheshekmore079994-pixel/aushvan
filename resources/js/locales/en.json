@@ -1413,6 +1413,17 @@
         "remove_sure": "Remove {{name}}?",
         "removed": "Removed"
     },
+    "share": {
+        "whatsapp": "WhatsApp",
+        "remind": "Remind on WhatsApp",
+        "bill_intro": "Bill {{no}} of {{date}}",
+        "total": "Total",
+        "paid": "Paid",
+        "udhar_added": "Added to udhar",
+        "balance": "Udhar balance now",
+        "thanks": "Thank you for shopping with us.",
+        "reminder": "Namaste {{name}}, a gentle reminder from {{shop}}: your udhar balance is {{amount}}. Please pay when convenient. Thank you."
+    },
     "doctors": {
         "title": "Doctors",
         "intro": "The doctors offered on the prescription step. Their details are copied onto each prescription record as they were that day.",

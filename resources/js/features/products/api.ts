@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 
@@ -186,6 +186,12 @@ export const useCatalogOptions = () =>
 /** Unit codes (STRIP) as words in the current language; unknown codes are shown as they are. */
 /** unit('STRIP') → "strips"; unit('STRIP', 1) → "strip". Pass the count (or 1 for "per strip"). */
 export function useUnitLabel(): (code: string, count?: number) => string {
-    const { t } = useTranslation();
-    return (code, count = 2) => (Math.abs(count) === 1 ? t(`unit_one.${code}`, { defaultValue: t(`unit.${code}`, { defaultValue: code }) }) : t(`unit.${code}`, { defaultValue: code }));
+    const { t, i18n } = useTranslation();
+    const queryClient = useQueryClient();
+    // A unit the owner added on Settings → Lists has no word in the language files: use its name from the catalogue options when loaded.
+    const named = (code: string) => {
+        const unit = queryClient.getQueryData<CatalogOptions>(productKeys.options)?.units.find((u) => u.code === code);
+        return unit ? (i18n.language !== 'en' && unit.name_local ? unit.name_local : unit.name) : code;
+    };
+    return (code, count = 2) => (Math.abs(count) === 1 ? t(`unit_one.${code}`, { defaultValue: t(`unit.${code}`, { defaultValue: named(code) }) }) : t(`unit.${code}`, { defaultValue: named(code) }));
 }

@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Modal, SearchBox, SelectField, Spinner, TextField } from '@/components/ui';
+import { reminderText, WhatsAppLink } from '@/components/WhatsApp';
 import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
@@ -103,7 +104,7 @@ export function UdharPage() {
 /** One customer's udhar account: balance, statement, receive payment. */
 export function CustomerPage() {
     const { t, i18n } = useTranslation();
-    const { can } = useSession();
+    const { can, user } = useSession();
     const id = Number(useParams().id);
     const customer = useCustomer(id);
     const queryClient = useQueryClient();
@@ -134,6 +135,11 @@ export function CustomerPage() {
                     <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
                         {t('common.print')}
                     </Button>
+                    {c.balance_paise > 0 && can('credit.receive') && (
+                        <WhatsAppLink mobile={c.mobile} text={reminderText(c, user.store.name, t)}>
+                            {t('share.remind')}
+                        </WhatsAppLink>
+                    )}
                     {can('customers.manage') && (
                         <Button variant="secondary" onClick={() => setEditing(true)} icon={<Pencil className="size-4" aria-hidden />}>
                             {t('common.edit')}

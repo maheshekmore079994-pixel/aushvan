@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Button, Spinner } from '@/components/ui';
+import { billShareText, WhatsAppLink } from '@/components/WhatsApp';
 import { useSession } from '@/features/auth/session';
 import { useUnitLabel } from '@/features/products/api';
 import { formatMoney } from '@/lib/money';
@@ -22,6 +23,7 @@ export function BillPage() {
     const { can } = useSession();
     const [returning, setReturning] = useState(false);
     const [cancelling, setCancelling] = useState(false);
+    const unit = useUnitLabel();
 
     // Straight after a sale, Enter starts the next one.
     useEffect(() => {
@@ -52,6 +54,11 @@ export function BillPage() {
                     <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
                         {t('common.print')}
                     </Button>
+                    {!bill.data.cancelled && (
+                        <WhatsAppLink mobile={bill.data.customer?.mobile} text={billShareText(bill.data, t, i18n.language, unit)}>
+                            {t('share.whatsapp')}
+                        </WhatsAppLink>
+                    )}
                     <Button ref={newSale} variant="success" onClick={() => navigate('/sale')} icon={<Plus className="size-5" aria-hidden />}>
                         {t('nav.new_sale')}
                     </Button>
