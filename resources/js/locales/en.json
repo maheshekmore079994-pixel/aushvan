@@ -1436,6 +1436,23 @@
         "thanks": "Thank you for shopping with us.",
         "reminder": "Namaste {{name}}, a gentle reminder from {{shop}}: your udhar balance is {{amount}}. Please pay when convenient. Thank you."
     },
+    "count": {
+        "title": "Stock count",
+        "intro": "Walk the shelves and type what you find, batch by batch. Only the rows you fill in are saved; each difference becomes a count correction with your note.",
+        "none": "No products match.",
+        "in_system": "In system",
+        "counted": "Counted on the shelf",
+        "packs": "Packs",
+        "loose": "Loose",
+        "difference": "Difference",
+        "matches": "Matches",
+        "note": "Reason / note",
+        "note_placeholder": "Monthly stock count",
+        "summary": "{{typed}} counted, {{differences}} different",
+        "save": "Save count",
+        "saved": "Count saved: {{changed}} corrected, {{same}} matched.",
+        "help": "Expired stock can be counted down but never up. The product's own page shows every correction."
+    },
     "doctors": {
         "title": "Doctors",
         "intro": "The doctors offered on the prescription step. Their details are copied onto each prescription record as they were that day.",

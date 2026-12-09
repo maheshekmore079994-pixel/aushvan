@@ -134,7 +134,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
       stock situation). Created through the real actions and covered by a test.
 - [x] Tests: 131 backend (SQLite), 30 frontend, incl. Scenario 15 and the stock side of Scenario 9
 - [ ] More than one pack level per product (strip → box) — needed for purchase entry in Phase 4
-- [ ] Barcode label printing, bulk price update, physical stock count screen (all V1, after MVP)
+- [~] Barcode label printing (built), physical stock count screen (built 2026-12-09, D-076, `StockCountTest`); bulk price update not built
 
 ## Phase 3 — POS and billing
 

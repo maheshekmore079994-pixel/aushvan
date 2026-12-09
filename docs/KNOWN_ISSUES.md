@@ -33,9 +33,9 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | S3 | ~~No settings screens for categories, tax rates, units or drug schedules.~~ Closed 2026-12-09 (D-074): Settings → Lists. A unit added there shows its own name (local name in Marathi / Hindi) wherever the catalogue options are loaded, and its code elsewhere. | — | — |
 | S4 | One pack level per product (tablet + strip). No box/carton unit. | Purchases in boxes cannot be entered yet. | Phase 4. |
 | S5 | Opening stock assumes the cost typed includes GST; it has no supplier or invoice. | Acceptable for opening stock only. | Purchases (Phase 4) record supplier, invoice and tax. |
-| S6 | Adjustment quantities are typed in the smallest unit (tablets, grams). | Slower for large quantities. | Review after owner feedback. |
+| S6 | Single-lot adjustment quantities are typed in the smallest unit (tablets, grams); the Stock count screen takes packs and loose. | Slower for large quantities on the single-lot dialog. | Review after owner feedback. |
 | S7 | The demo seeder assigns drug schedules, GST rates, HSN codes and prices for illustration. | Must not be copied into a real shop. | Stated in the seeder; real data is entered by the shop. |
-| S8 | Product images, bulk price update, barcode label printing and a physical stock count screen are not built. | — | V1 items after the MVP. |
+| S8 | Product images and bulk price update are not built (barcode labels and the stock count screen were, 2026-12-09). | — | V1 items after the MVP. |
 | S9 | The "same composition" list is not built. | — | Requirement D7 (V1). |
 | S10 | Export downloads through a plain link; with an expired session the browser shows a short JSON message instead of the sign-in screen. | Cosmetic. | Handle with the reports module. |
 | S11 | Expiry-date comparisons in stock queries were tested on SQLite only. | A MySQL-specific date difference would not be seen. | Covered by the pending MySQL run (P1). |

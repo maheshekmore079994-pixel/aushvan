@@ -32,6 +32,7 @@ import { SalesHistoryPage } from '@/features/sales/SalesHistoryPage';
 import { CustomerPage, UdharPage } from '@/features/sales/UdharPages';
 import { BackupPage } from '@/features/settings/BackupPage';
 import { MasterDataPage } from '@/features/settings/MasterDataPage';
+import { StockCountPage } from '@/features/products/StockCountPage';
 import { DoctorsPage } from '@/features/settings/DoctorsPage';
 import { RolesPage } from '@/features/settings/RolesPage';
 import { ShopSettingsPage } from '@/features/settings/ShopSettingsPage';
@@ -251,6 +252,14 @@ export function App() {
                         element={
                             <Guard permission={['products.manage', 'medicines.manage']}>
                                 <ProductFormPage />
+                            </Guard>
+                        }
+                    />
+                    <Route
+                        path="stock/count"
+                        element={
+                            <Guard permission="stock.adjust">
+                                <StockCountPage />
                             </Guard>
                         }
                     />

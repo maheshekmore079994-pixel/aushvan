@@ -73,7 +73,9 @@ Route::prefix('v1')->group(function () {
 
         Route::get('stock/summary', [StockController::class, 'summary']);
         Route::get('stock/batches', [StockController::class, 'batches']);
+        Route::get('stock/count', [StockController::class, 'countSheet'])->middleware('can:'.Permission::STOCK_ADJUST);
         Route::middleware(['can:'.Permission::STOCK_ADJUST, 'idempotent:required'])->group(function () {
+            Route::post('stock/count', [StockController::class, 'saveCount']);
             Route::post('products/{product}/opening-stock', [StockController::class, 'openingStock']);
             Route::post('stock/batches/{batch}/adjust', [StockController::class, 'adjust']);
         });

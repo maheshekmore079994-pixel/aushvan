@@ -7,9 +7,11 @@ use App\Actions\AdjustStock;
 use App\Domain\Catalog\ProductPresenter;
 use App\Domain\Catalog\ProductQuery;
 use App\Domain\Inventory\StockLedger;
+use App\Domain\Shared\Audit;
 use App\Domain\Shared\Rate;
 use App\Domain\Shared\ShopClock;
 use App\Enums\Permission;
+use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryMovement;
 use App\Models\Product;
@@ -17,6 +19,7 @@ use App\Models\StockBatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StockController extends Controller
@@ -157,6 +160,86 @@ class StockController extends Controller
         $adjustment = $action->handle($request->user(), $product, $items, $data['note'] ?? null);
 
         return response()->json(['adjustment_id' => $adjustment->id], 201);
+    }
+
+    /** The shelf-count sheet: active products (filtered) with every batch that holds stock, for typing counts against. */
+    public function countSheet(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', Rule::in([Product::TYPE_MEDICAL, Product::TYPE_GENERAL])],
+            'category_id' => ['nullable', 'integer'],
+        ]);
+        $query = ProductQuery::forStore($request->user()->store_id)->where('is_active', true)->with(['units.unit', 'batches' => fn ($q) => $q->orderBy('expiry_date')->orderBy('id')])
+            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
+            ->when($filters['category_id'] ?? null, fn ($q, $id) => $q->where('category_id', $id));
+        if (($filters['search'] ?? '') !== '') {
+            ProductQuery::search($query, $filters['search']);
+        }
+        $products = $query->orderBy('name')->limit(300)->get();
+
+        return response()->json(['data' => $products->map(function (Product $p) {
+            $pricing = $p->pricingUnit();
+            $batches = $p->batches->filter(fn (StockBatch $b) => $b->qty_sellable > 0 || $b->qty_unsellable > 0 || $p->batches->count() === 1);
+
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'type' => $p->type,
+                'rack_location' => $p->rack_location,
+                'pack_size' => $pricing->factor_to_base,
+                'base_unit' => $p->baseUnit()->unit->code,
+                'pricing_unit' => $pricing->unit->code,
+                'batches' => $batches->map(fn (StockBatch $b) => [
+                    'id' => $b->id,
+                    'batch_no' => $b->batch_no,
+                    'expiry_date' => $b->expiry_date?->toDateString(),
+                    'qty_sellable' => $b->qty_sellable,
+                    'expired' => $b->isExpired(),
+                ])->values(),
+            ];
+        })->filter(fn ($row) => $row['batches']->isNotEmpty())->values(), 'total' => $products->count()]);
+    }
+
+    /**
+     * Saves a shelf count: every batch whose counted quantity differs gets a count correction, all in one
+     * transaction, so a count is either applied in full or not at all (an expired batch cannot be counted up).
+     */
+    public function saveCount(Request $request, AdjustStock $action): JsonResponse
+    {
+        $data = $request->validate([
+            'note' => ['required', 'string', 'min:3', 'max:500'],
+            'items' => ['required', 'array', 'min:1', 'max:500'],
+            'items.*.batch_id' => ['required', 'integer', 'distinct'],
+            'items.*.counted_qty' => ['required', 'integer', 'min:0', 'max:10000000'],
+        ]);
+        $user = $request->user();
+        $batches = StockBatch::where('store_id', $user->store_id)->whereIn('id', collect($data['items'])->pluck('batch_id'))->get()->keyBy('id');
+        abort_if($batches->count() !== count($data['items']), 404);
+
+        $result = DB::transaction(function () use ($data, $batches, $user, $action) {
+            $changed = 0;
+            $same = 0;
+            foreach ($data['items'] as $index => $item) {
+                $batch = $batches[$item['batch_id']];
+                if ((int) $item['counted_qty'] === $batch->qty_sellable) {
+                    $same++;
+
+                    continue;
+                }
+                try {
+                    $action->handle($user, $batch, AdjustStock::COUNT_CORRECTION, (int) $item['counted_qty'], StockLedger::SELLABLE, $data['note']);
+                } catch (BusinessRuleException $e) {
+                    throw new BusinessRuleException($e->ruleCode, $e->getMessage(), $e->details + ['line' => $index, 'batch_id' => $batch->id]);
+                }
+                $changed++;
+            }
+
+            return ['changed' => $changed, 'unchanged' => $same];
+        });
+        Audit::log('stock.counted', null, null, $result + ['note' => $data['note']]);
+
+        return response()->json($result, 201);
     }
 
     public function adjust(Request $request, StockBatch $batch, AdjustStock $action): JsonResponse

@@ -181,6 +181,8 @@ product instead. Supplier invoice numbers and customer mobile numbers get the sa
 **Opening setup (first day):** shop details → import or add products → enter opening stock (lot, expiry,
 quantity, cost) → opening balances of customers and suppliers. Each creates proper "opening" entries.
 
+**Stock count (whole shelf):** Products → Stock count lists every lot with stock; type packs and loose for what you find, one note for the whole count, Save. Each difference becomes a count correction; matching lots are untouched; an expired lot can only be counted down.
+
 **Stock adjustment:** choose lot, new counted quantity or +/− difference, reason (damage, count
 correction, sample, theft, other). Permission required; shows in the movement ledger with user and note.
 

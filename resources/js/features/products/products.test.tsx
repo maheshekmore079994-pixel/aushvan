@@ -434,3 +434,52 @@ describe('CSV import', () => {
         expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
     });
 });
+
+describe('stock count', () => {
+    it('shows each batch, works out the difference from packs and loose, and saves only typed lines', async () => {
+        const sheet = {
+            data: [
+                {
+                    id: 1, name: 'Crocin 500 Tablet', type: 'medical', rack_location: 'A1', pack_size: 10, base_unit: 'TAB', pricing_unit: 'STRIP',
+                    batches: [
+                        { id: 7, batch_no: 'RQ3549', expiry_date: '2028-05-31', qty_sellable: 100, expired: false },
+                        { id: 8, batch_no: 'OLD1', expiry_date: '2026-01-31', qty_sellable: 20, expired: true },
+                    ],
+                },
+            ],
+            total: 1,
+        };
+        const calls = mockServer({
+            ...base(['stock.view', 'stock.adjust']),
+            'GET /stock/count': ok(sheet),
+            'POST /stock/count': () => ({ status: 201, body: { changed: 1, unchanged: 0 } }),
+        });
+        renderApp('/stock/count');
+        const user = userEvent.setup();
+        await screen.findByText('RQ3549');
+        expect(screen.getByText('Expired')).toBeInTheDocument();
+
+        await user.type(screen.getByLabelText('Packs Crocin 500 Tablet RQ3549'), '9');
+        await user.type(screen.getByLabelText('Loose Crocin 500 Tablet RQ3549'), '5');
+        expect(screen.getByText(/^−5 /)).toBeInTheDocument(); // 9 strips + 5 = 95 against 100
+
+        const save = screen.getByRole('button', { name: 'Save count' });
+        expect(save).toBeDisabled(); // no note yet
+        await user.type(screen.getByLabelText(/Reason/), 'December count');
+        await user.click(save);
+
+        await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/stock/count')).toBe(true));
+        const post = calls.find((c) => c.method === 'POST' && c.path === '/stock/count')!;
+        expect(post.body).toEqual({ note: 'December count', items: [{ batch_id: 7, counted_qty: 95 }] });
+        expect(post.headers['Idempotency-Key']).toBeTruthy();
+        await screen.findByText(/Count saved: 1 corrected/);
+    });
+
+    it('is not opened for someone who may not adjust stock', async () => {
+        const calls = mockServer({ ...base(['stock.view']), 'GET /stock/count': ok({ data: [], total: 0 }) });
+        renderApp('/stock/count');
+        await waitFor(() => expect(calls.some((c) => c.path === '/auth/me')).toBe(true));
+        await waitFor(() => expect(screen.queryByText('Stock count')).toBeNull());
+        expect(calls.some((c) => c.path.startsWith('/stock/count'))).toBe(false);
+    });
+});
