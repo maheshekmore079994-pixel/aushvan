@@ -6,7 +6,8 @@ import { Alert, Badge, Button, Card, Spinner } from '@/components/ui';
 import { useSession } from '@/features/auth/session';
 import { formatMoney } from '@/lib/money';
 import { formatExpiry, formatQty } from '@/lib/qty';
-import { useMovements, useProduct, useUnitLabel, type Batch } from './api';
+import { Attachments } from '@/components/Attachments';
+import { productKeys, useMovements, useProduct, useUnitLabel, type Batch } from './api';
 import { ExpiryBadge, ScheduleBadge, StockBadge, TypeBadge } from './badges';
 import { AddStockModal, AdjustStockModal } from './StockActions';
 
@@ -107,6 +108,11 @@ export function ProductDetailPage() {
                 <Tile label={t('products.min_stock')} value={p.min_stock_qty > 0 ? show(p.min_stock_qty) : '—'} note={p.tax_rate} />
                 <Tile label={t('stock.not_for_sale')} value={show(p.unsellable_qty)} note={p.rack_location ? `${t('products.rack')}: ${p.rack_location}` : undefined} />
             </div>
+
+            <Card title={t('attach.product_photo')}>
+                <Attachments kind="product_photo" ownerId={p.id} items={p.photo ? [p.photo] : []} invalidate={[productKeys.all]} canEdit={canEdit} imagesOnly />
+                {canEdit && <p className="mt-2 text-sm text-ink-soft">{t('attach.product_photo_help')}</p>}
+            </Card>
 
             <Card title={t('stock.batches')} className="overflow-x-auto">
                 {liveBatches.length === 0 ? (

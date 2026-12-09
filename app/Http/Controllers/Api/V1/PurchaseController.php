@@ -331,6 +331,7 @@ class PurchaseController extends Controller
             'other_charges_paise' => $p->other_charges_paise,
             'invoice_total_paise' => $p->invoice_total_paise,
             'notes' => $p->notes,
+            'attachments' => $p->attachments()->orderBy('id')->get()->map->present()->values(),
             'by' => $p->user->name,
             'confirmed_at' => $p->confirmed_at?->toIso8601String(),
             'cancelled' => $p->cancelled_at ? ['at' => $p->cancelled_at->toIso8601String(), 'reason' => $p->cancel_reason] : null,

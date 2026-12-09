@@ -41,7 +41,7 @@ class SaleController extends Controller
 
         $query = ProductQuery::withStock(ProductQuery::forStore($storeId))
             ->where('is_active', true)
-            ->with(['units.unit', 'medicine.schedule', 'batches' => fn ($q) => $q->where('qty_sellable', '>', 0)]);
+            ->with(['units.unit', 'medicine.schedule', 'photo', 'batches' => fn ($q) => $q->where('qty_sellable', '>', 0)]);
 
         $barcode = $text !== '' ? ProductBarcode::where('store_id', $storeId)->where('barcode', $text)->with('productUnit')->first() : null;
 
@@ -234,6 +234,7 @@ class SaleController extends Controller
             'allow_loose_sale' => $product->allow_loose_sale && $pack->factor_to_base > 1,
             'tracks_batch' => $product->tracks_batch,
             'rack_location' => $product->rack_location,
+            'photo_url' => $product->relationLoaded('photo') ? $product->photo?->present()['thumb_url'] : null,
             'price_paise' => $batches->first()?->selling_price_paise ?? $product->selling_price_paise,
             'stock_qty' => (int) $product->stock_qty,
             'expired_qty' => (int) $product->expired_qty,
@@ -252,7 +253,7 @@ class SaleController extends Controller
     /** Everything needed to show and print the bill. @return array<string, mixed> */
     private function bill(Sale $sale): array
     {
-        $sale->load(['items', 'payments', 'customer', 'prescription', 'user', 'pharmacist', 'returns', 'cancelledBy']);
+        $sale->load(['items', 'payments', 'customer', 'prescription.attachments', 'user', 'pharmacist', 'returns', 'cancelledBy']);
         $store = $sale->user->store()->with('settings')->first();
 
         $taxSummary = $sale->items
@@ -285,7 +286,8 @@ class SaleController extends Controller
                 'id' => $sale->customer->id, 'name' => $sale->customer->name, 'mobile' => $sale->customer->mobile,
                 'village' => $sale->customer->village, 'balance_paise' => $sale->customer->balance_paise,
             ] : null,
-            'prescription' => $sale->prescription?->only(['serial_no', 'patient_name', 'patient_address', 'prescriber_name', 'prescriber_address', 'prescriber_reg_no']),
+            'prescription' => $sale->prescription ? $sale->prescription->only(['id', 'serial_no', 'patient_name', 'patient_address', 'prescriber_name', 'prescriber_address', 'prescriber_reg_no'])
+                + ['attachments' => $sale->prescription->attachments->map->present()->values()] : null,
             'shop' => [
                 'name' => $store->name, 'address' => $store->address, 'village' => $store->village, 'taluka' => $store->taluka,
                 'district' => $store->district, 'pincode' => $store->pincode, 'phone' => $store->phone,

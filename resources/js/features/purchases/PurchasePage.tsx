@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Button, Card, Modal, Spinner, TextField } from '@/components/ui';
+import { Attachments } from '@/components/Attachments';
 import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { useUnitLabel } from '@/features/products/api';
@@ -185,6 +186,11 @@ export function PurchasePage() {
                 </Card>
             </div>
             {p.notes && <p className="text-ink-soft">{p.notes}</p>}
+
+            <Card title={t('attach.invoice')} className="print:hidden">
+                <Attachments kind="purchase_invoice" ownerId={p.id} items={p.attachments} invalidate={[purchaseKeys.purchases]} canEdit={can('purchases.manage')} />
+                {can('purchases.manage') && <p className="mt-2 text-sm text-ink-soft">{t('attach.invoice_help')}</p>}
+            </Card>
 
             <Modal open={paying} onClose={() => setPaying(false)} title={t('suppliers.pay_to', { name: p.supplier.name })} closeLabel={t('common.close')}>
                 {paying && <PayForm supplier={p.supplier} purchase={p} onDone={() => setPaying(false)} />}

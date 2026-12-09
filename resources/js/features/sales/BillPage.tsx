@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Button, Spinner } from '@/components/ui';
+import { Attachments } from '@/components/Attachments';
 import { billShareText, WhatsAppLink } from '@/components/WhatsApp';
 import { useSession } from '@/features/auth/session';
 import { useUnitLabel } from '@/features/products/api';
@@ -76,6 +77,12 @@ export function BillPage() {
                 </div>
             )}
             <Receipt bill={bill.data} />
+            {bill.data.prescription && (can('sales.create') || can('prescriptions.view')) && (
+                <section className="w-full max-w-md rounded-lg border border-line bg-white p-4 print:hidden">
+                    <h2 className="mb-2 font-semibold">{t('attach.prescription')}</h2>
+                    <Attachments kind="prescription_photo" ownerId={bill.data.prescription.id} items={bill.data.prescription.attachments} invalidate={[['sales', 'bill', id]]} canEdit={can('sales.create')} />
+                </section>
+            )}
             {bill.data.returns.length > 0 && (
                 <section className="w-full max-w-md rounded-lg border border-line bg-white p-4 print:hidden">
                     <h2 className="mb-2 font-semibold">{t('returns.list_title')}</h2>

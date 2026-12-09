@@ -65,7 +65,7 @@ const row = (overrides: Partial<ProductRow>): ProductRow => ({
     id: 1, type: 'medical', name: 'Crocin 500 Tablet', name_local: null, sku: 'M00001', brand: null, category: null,
     generic_name: 'Paracetamol', strength: '500 mg', schedule: 'NONE', schedule_set: true, mrp_paise: 3000,
     selling_price_paise: 3000, base_unit: 'TAB', pricing_unit: 'STRIP', pack_size: 10, rack_location: 'A1', is_active: true,
-    min_stock_qty: 50, stock_qty: 125, expired_qty: 0, unsellable_qty: 0, nearest_expiry: '2028-05-31', stock_status: 'ok',
+    min_stock_qty: 50, stock_qty: 125, expired_qty: 0, unsellable_qty: 0, nearest_expiry: '2028-05-31', stock_status: 'ok', photo_url: null,
     ...overrides,
 });
 
@@ -79,7 +79,7 @@ const detail = (overrides: Partial<ProductDetail> = {}): ProductDetail => ({
     ...row({}),
     category_id: 1, manufacturer: 'GSK', hsn_code: '3004', tax_rate_id: 2, tax_rate: 'GST 5%', base_unit_id: 2, pack_unit_id: 4,
     allow_loose_sale: true, min_stock: 5, tracks_batch: true, tracks_expiry: true, is_quick_item: false, version: 1,
-    has_stock_history: true, barcodes: [],
+    has_stock_history: true, barcodes: [], photo: null,
     medicine: { generic_name: 'Paracetamol', composition_text: null, strength: '500 mg', dosage_form: 'tablet', drug_schedule_id: 1, is_ndps: false, storage_instructions: null },
     batches: [batch({})],
     ...overrides,

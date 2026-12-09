@@ -92,7 +92,7 @@ Detailed step-by-step behaviour is in `BUSINESS_WORKFLOWS.md`; screens in `UI_UX
 | F5 | Quick-add product from the purchase screen — **built** (opens the product form and returns to the purchase with the new product as a line) | MVP |
 | F6 | Purchase return (debit note) from sellable or not-for-sale stock — **built** | MVP |
 | F7 | Cancel a confirmed purchase only if none of its stock has moved; otherwise use return — **built** | MVP |
-| F8 | Invoice photo/scan attachment | V1 |
+| F8 | Invoice photo/scan attachment | V1 — **built** 2026-12-09 (purchase page, photos or PDF, D-078) |
 | F9 | Low-stock purchase suggestion list | V1 — **built** 2026-12-09 (Purchases → What to order) |
 
 ## G. Inventory (Phase 2, completed through Phases 4 and 6)
@@ -203,7 +203,7 @@ Gross profit is always labelled separately from the net estimate, and never uses
 | ID | Requirement | Pri |
 |---|---|---|
 | P1 | Configurable drug schedules with per-schedule required records | MVP |
-| P2 | Prescription record: prescriber name/address/reg. no., patient name/address, date, optional photo; serial number — **built** except the photo (serial `RX` series added 2026-11-26) | MVP |
+| P2 | Prescription record: prescriber name/address/reg. no., patient name/address, date, optional photo; serial number — **built** (serial `RX` series added 2026-11-26; photo from the bill page 2026-12-09) | MVP |
 | P3 | Pharmacist identity on users; verification recorded on applicable sales (login or PIN) | MVP |
 | P4 | Register entries (H1; prescription sales record) created automatically with batch, maker, expiry — **built 2026-11-26** as reports over the bill lines (D-065) | MVP |
 | P5 | Schedule X disabled unless licence number entered; statement to assist the physical register | V1 |

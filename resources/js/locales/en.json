@@ -1483,6 +1483,21 @@
         "saved": "Prices saved for {{count}} products ({{batches}} batches).",
         "help": "A selling price can never be above the MRP. Every change is kept in the product's price history."
     },
+    "attach": {
+        "add": "Add photo",
+        "photo": "Photo",
+        "product_photo": "Product photo",
+        "product_photo_help": "Shows on the product list and the sale screen. One photo per product; a new one replaces it.",
+        "invoice": "Invoice photo / scan",
+        "invoice_help": "Photograph the supplier's bill or attach its PDF. Several pages are fine.",
+        "prescription": "Prescription photo",
+        "added": "Added.",
+        "removed": "Removed.",
+        "remove": "Remove",
+        "remove_confirm": "Press again to remove",
+        "rejected": "This file cannot be attached. Use a photo (JPEG, PNG) or a PDF under 5 MB.",
+        "none": "No photo."
+    },
     "doctors": {
         "title": "Doctors",
         "intro": "The doctors offered on the prescription step. Their details are copied onto each prescription record as they were that day.",

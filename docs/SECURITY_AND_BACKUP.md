@@ -41,6 +41,11 @@ Status: **accepted 2026-11-11** (owner said to continue; no changes requested). 
 - Allowed: JPEG, PNG, WebP, PDF. Type checked by content, not just extension. Size limit (default 5 MB).
 - Stored on a private disk outside the web root with random names; served only through an authorised
   controller. Images re-encoded on upload. No executable types, ever.
+- **As built (2026-12-09, D-078):** `app/Domain/Uploads/FileStore.php` (content-sniffed type, GD re-encode to JPEG,
+  1280 px / 240 px thumbnail, PDF kept as is), `AttachmentController` (upload and remove need the owner's own
+  permission: product manage, `purchases.manage`, `sales.create`). Files are served through a **signed link**
+  valid 24 hours (`files.show`, Laravel `signed` middleware) so an `<img>` tag works in the browser and inside the
+  Android app; the link is re-made on every page load and cannot be guessed. GIF is accepted and re-encoded; WebP too.
 
 ## Audit trail
 

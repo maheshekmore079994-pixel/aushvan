@@ -181,6 +181,8 @@ product instead. Supplier invoice numbers and customer mobile numbers get the sa
 **Opening setup (first day):** shop details → import or add products → enter opening stock (lot, expiry,
 quantity, cost) → opening balances of customers and suppliers. Each creates proper "opening" entries.
 
+**Invoice photo:** on a saved purchase (draft or confirmed) press "Add photo" under "Invoice photo / scan" to photograph the supplier bill or attach its PDF; several pages are fine. The prescription photo works the same way on the bill page; the product photo on the product page.
+
 **Price update (many products):** Products → Price update; type new MRP / selling prices or apply a percentage to every shown row, keep "Also change the batches in stock" on unless the new price is only for stock that arrives later, Save. A selling price above the MRP is refused; every change goes to the price history.
 
 **Stock count (whole shelf):** Products → Stock count lists every lot with stock; type packs and loose for what you find, one note for the whole count, Save. Each difference becomes a count correction; matching lots are untouched; an expired lot can only be counted down.

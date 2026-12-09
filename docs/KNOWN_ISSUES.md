@@ -35,7 +35,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | S5 | Opening stock assumes the cost typed includes GST; it has no supplier or invoice. | Acceptable for opening stock only. | Purchases (Phase 4) record supplier, invoice and tax. |
 | S6 | Single-lot adjustment quantities are typed in the smallest unit (tablets, grams); the Stock count screen takes packs and loose. | Slower for large quantities on the single-lot dialog. | Review after owner feedback. |
 | S7 | The demo seeder assigns drug schedules, GST rates, HSN codes and prices for illustration. | Must not be copied into a real shop. | Stated in the seeder; real data is entered by the shop. |
-| S8 | Product images are not built (barcode labels, the stock count screen and the bulk price update were, 2026-12-09). | — | V1 item after the MVP. |
+| S8 | Closed 2026-12-09: barcode labels, the stock count screen, the bulk price update and product photos are all built. | — | — |
 | S9 | The "same composition" list is not built. | — | Requirement D7 (V1). |
 | S10 | Export downloads through a plain link; with an expired session the browser shows a short JSON message instead of the sign-in screen. | Cosmetic. | Handle with the reports module. |
 | S11 | Expiry-date comparisons in stock queries were tested on SQLite only. | A MySQL-specific date difference would not be seen. | Covered by the pending MySQL run (P1). |
@@ -66,7 +66,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | R2 | One barcode per product: a scan cannot choose the batch; the sale screen picks first-expiry-first. Labels print the chosen batch's number, expiry month and MRP since 2026-12-09 (newest batch in stock by default), but the barcode itself stays the product's. | A scanned sticker from an old batch adds the product, not that batch. | A batch-wise barcode (GS1 with AI 10/17) is a later item. |
 | R3 | Only the product list turns into cards on a phone. Sales history, udhar, expiry, users and report tables scroll sideways. | Usable but not comfortable on a phone. | Convert the most used ones after owner feedback. |
 | R4 | The application can be installed from the browser but does nothing without a connection. | "Installed" must not be read as "offline". | Phase 9. |
-| R5 | No product photos. Icons and colour tiles are used instead. | Operators cannot recognise products by picture. | Listed under the owner-requested work. |
+| R5 | Product photos (one per product) are added on the product page and shown on the product list and the sale screen's quick items since 2026-12-09 (D-078). Search results on the sale screen stay text-only to keep them fast. | — | Closed. |
 | R6 | Reports are limited to 5,000 lines each and are calculated on request. | A very long period shows a "choose a shorter period" note. | Measure with real volumes (Phase 8 performance pass). |
 | R7 | Profit in reports and on the dashboard is gross profit before expenses, and opening-stock cost is taken as typed (GST-inclusive). | For a GST-registered shop profit on opening stock is understated. | Correct once purchases record tax separately (Phase 4). |
 | R8 | The PDF library adds about 94 MB to the installed size. | Larger download for the future Windows build. | Trim unused fonts in Phase 9. |
@@ -187,7 +187,7 @@ the demo script's "Enter twice" step.
 | # | Issue | Impact | Action |
 |---|---|---|---|
 | W1 | The registers are printed reports over the bill lines; whether they replace the bound H1 register and the prescription register is for the Drug Inspector to confirm (see the CONFIRM list). The Schedule X statement (P5) is not built. | Until confirmed, keep the paper registers too. | Owner: ask the Drug Inspector; then build the X statement if Schedule X stock is ever held. |
-| W2 | A prescription photo (P2, optional) cannot be attached. | The paper prescription is the record. | V1, with uploads. |
+| W2 | A prescription photo is attached from the bill page (several pages or a PDF) since 2026-12-09 (D-078); it is kept with the backup. The paper prescription remains the legal record. | — | Closed. |
 | W3 | The "same composition" list is a name-based search, not a verified composition list. | Informational only; nothing is suggested at the counter. | Needs verified composition data (MEDICAL_DOMAIN_GUIDE §6). |
 | W4 | Doctor search on the prescription step starts after two letters and shows 15 names; there is no doctor management screen (doctors are added from the prescription step and edited through the API). | Fine for one shop's few doctors. | A small Doctors screen under Settings when asked. |
 

@@ -1,3 +1,4 @@
+import type { Attachment } from '@/components/Attachments';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { parseRupees } from '@/lib/money';
@@ -30,6 +31,7 @@ export type PosProduct = {
     allow_loose_sale: boolean;
     tracks_batch: boolean;
     rack_location: string | null;
+    photo_url: string | null;
     price_paise: number;
     stock_qty: number;
     expired_qty: number;
@@ -106,7 +108,7 @@ export type Bill = {
     cashier: string;
     pharmacist: { name: string; reg_no: string | null } | null;
     customer: { id: number; name: string; mobile: string | null; village: string | null; balance_paise: number } | null;
-    prescription: { patient_name: string; prescriber_name: string; prescriber_address: string | null } | null;
+    prescription: { id: number; patient_name: string; prescriber_name: string; prescriber_address: string | null; attachments: Attachment[] } | null;
     shop: {
         name: string;
         address: string | null;

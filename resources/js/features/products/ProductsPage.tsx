@@ -183,6 +183,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
                             {products.data.data.map((product) => (
                                 <tr key={product.id} className="hover:bg-primary-soft/40">
                                     <td className="px-3 py-2">
+                                        {product.photo_url && <img src={product.photo_url} alt="" className="float-left mr-3 size-11 rounded-md border border-line object-cover" loading="lazy" />}
                                         <Link to={`/products/${product.id}`} className="font-semibold text-primary-dark hover:underline">
                                             {product.name}
                                         </Link>

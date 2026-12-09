@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -56,6 +57,12 @@ class Product extends Model
     public function medicine(): HasOne
     {
         return $this->hasOne(MedicineDetail::class);
+    }
+
+    /** The one product photo (R5); replaced on every upload. */
+    public function photo(): MorphOne
+    {
+        return $this->morphOne(Attachment::class, 'owner')->where('kind', Attachment::PRODUCT_PHOTO);
     }
 
     public function category(): BelongsTo

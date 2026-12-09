@@ -1,3 +1,4 @@
+import type { Attachment } from '@/components/Attachments';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { PaymentMethod } from '@/features/sales/api';
@@ -112,6 +113,7 @@ export type Purchase = PurchaseRow & {
     other_charges_paise: number;
     invoice_total_paise: number | null;
     notes: string | null;
+    attachments: Attachment[];
     by: string;
     confirmed_at: string | null;
     cancelled: { at: string; reason: string } | null;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BackupController;
 use App\Http\Controllers\Api\V1\CustomerController;
@@ -29,6 +30,8 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:30,1');
     // Native clients (Android app): bearer token instead of the cookie session; same lock-out rules.
     Route::post('auth/token', [AuthController::class, 'token'])->middleware('throttle:30,1');
+    // An uploaded file through its signed link (24 h); works in an <img> tag inside the Android app too (D-078).
+    Route::get('files/{attachment}', [AttachmentController::class, 'show'])->name('files.show')->middleware('signed');
 
     // Signed-in users
     Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
@@ -40,6 +43,10 @@ Route::prefix('v1')->group(function () {
         Route::get('store', [StoreController::class, 'show']);
         Route::put('store', [StoreController::class, 'update'])
             ->middleware('can:'.Permission::SETTINGS_MANAGE);
+
+        // Photos and scans (product photo, supplier invoice, prescription); the controller checks the owner's permission.
+        Route::post('attachments', [AttachmentController::class, 'store'])->middleware('throttle:30,1');
+        Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy']);
 
         // The lists behind the product form (Settings → Lists).
         Route::middleware('can:'.Permission::SETTINGS_MANAGE)->prefix('master')->group(function () {

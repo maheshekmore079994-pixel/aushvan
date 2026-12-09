@@ -87,7 +87,7 @@ function previewFor(call: Call): PurchasePreview {
 const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
     id: 9, purchase_no: 'P26-27/000001', status: 'confirmed', supplier: { id: 3, name: 'Mahalaxmi Pharma', gstin: '27ABCDE1234F1Z5', balance_paise: 125000, payment_terms_days: 15 },
     supplier_invoice_no: 'INV-778', invoice_date: '2026-11-26', received_date: '2026-11-26', total_paise: 18900, paid_paise: 0, due_date: '2026-12-11', lines: 1,
-    inter_state: false, other_charges_paise: 0, invoice_total_paise: null, notes: null, by: 'Sunita', confirmed_at: '2026-11-26T05:00:00+00:00', cancelled: null,
+    inter_state: false, other_charges_paise: 0, invoice_total_paise: null, notes: null, attachments: [], by: 'Sunita', confirmed_at: '2026-11-26T05:00:00+00:00', cancelled: null,
     totals: { gross_paise: 20000, discount_paise: 2000, taxable_paise: 18000, cgst_paise: 450, sgst_paise: 450, igst_paise: 0, cess_paise: 0, other_charges_paise: 0, round_off_paise: 0, total_paise: 18900 },
     items: [{
         line_no: 1, product_id: 1, product_name: 'Crocin 500 Tablet', hsn_code: '3004', unit_code: 'STRIP', unit_factor: 10, qty: 10, free_qty: 1, qty_base: 110, rate_paise: 2000,

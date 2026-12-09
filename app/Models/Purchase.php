@@ -79,6 +79,12 @@ class Purchase extends Model
         return $this->morphMany(Payment::class, 'payable');
     }
 
+    /** Photos or scans of the supplier's invoice (F8). */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'owner')->where('kind', Attachment::PURCHASE_INVOICE);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();

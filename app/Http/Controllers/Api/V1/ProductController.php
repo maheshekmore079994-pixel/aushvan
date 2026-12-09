@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductController extends Controller
 {
-    private const WITH = ['units.unit', 'medicine.schedule', 'category'];
+    private const WITH = ['units.unit', 'medicine.schedule', 'category', 'photo'];
 
     /** Everything the product form needs for its dropdowns, in one request. */
     public function options(Request $request): JsonResponse

@@ -33,6 +33,8 @@ final class ProductPresenter
             'pricing_unit' => $pricing->unit->code,
             'pack_size' => $pricing->factor_to_base,
             'rack_location' => $product->rack_location,
+            // Only when the list loaded photos (one query for the page); null means "no photo" either way.
+            'photo_url' => $product->relationLoaded('photo') ? $product->photo?->present()['thumb_url'] : null,
             'is_active' => $product->is_active,
             'min_stock_qty' => $product->min_stock_qty,
             'stock_qty' => (int) $product->stock_qty,
@@ -73,6 +75,7 @@ final class ProductPresenter
             'tracks_expiry' => $product->tracks_expiry,
             'is_quick_item' => $product->is_quick_item,
             'version' => $product->version,
+            'photo' => $product->photo?->present(),
             'has_stock_history' => $product->batches->isNotEmpty(),
             'barcodes' => $product->barcodes->map(fn ($b) => [
                 'barcode' => $b->barcode,

@@ -456,11 +456,14 @@ export function PosPage() {
                                     key={product.id}
                                     type="button"
                                     onClick={() => add(product)}
-                                    className="min-h-14 rounded-lg border border-line bg-white px-4 text-left font-semibold hover:border-primary hover:bg-primary-soft"
+                                    className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-white px-3 text-left font-semibold hover:border-primary hover:bg-primary-soft"
                                 >
-                                    {product.name_local ?? product.name}
-                                    <span className="block text-sm font-normal text-ink-soft">
-                                        {formatMoney(product.price_paise)} / {unit(product.pricing_unit, 1)}
+                                    {product.photo_url && <img src={product.photo_url} alt="" className="size-11 shrink-0 rounded-md border border-line object-cover" loading="lazy" />}
+                                    <span>
+                                        {product.name_local ?? product.name}
+                                        <span className="block text-sm font-normal text-ink-soft">
+                                            {formatMoney(product.price_paise)} / {unit(product.pricing_unit, 1)}
+                                        </span>
                                     </span>
                                 </button>
                             ))}

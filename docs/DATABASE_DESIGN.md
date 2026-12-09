@@ -234,6 +234,14 @@ selling_price_paise, batch_id (set on confirm).
 totals, settlement (`reduce_balance` | `refund_received`), user_id.
 **purchase_return_items** — purchase_return_id, batch_id, bucket, qty_base, rate, amount fields.
 
+### Uploads (added 2026-12-09, D-078)
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `attachments` | One uploaded file: product photo (one per product, replaced on upload), supplier invoice photo/scan (many per purchase), prescription photo (many) | `store_id`, `kind` (product_photo / purchase_invoice / prescription_photo), `owner_type` + `owner_id` (polymorphic), `path`, `thumb_path` (images only), `mime`, `size_bytes`, `width`, `height`, `original_name`, `user_id`, `created_at` |
+
+Files sit on the private `local` disk under `uploads/<store>/<kind>/<ulid>.jpg|pdf` (images re-encoded as JPEG, longer side 1280 px, thumbnail 240 px) and are served only through a signed link (`GET /api/v1/files/{id}`, 24 h). The backup archive carries the whole uploads folder.
+
 ### Money
 
 **payments** — every rupee in or out. ulid, store_id, direction (`in` | `out`), method (`cash` | `upi` |
@@ -295,7 +303,7 @@ not modelled beyond `store_id`.
 | `stock_batches` | `supplier_id`, `purchase_item_id`, `is_closed` | Not present yet | Added by the Phase 4 purchase migration |
 | `stock_adjustment_items` | Separate table | Not created; the adjustment header and its `inventory_movements` rows carry the lines | No extra information would be stored |
 | `compositions`, `composition_verified_*` | Present | Not created; `medicine_details.composition_text` only | Arrives with the "same composition" list (requirement D7, V1) |
-| `products` | `default_supplier_id`, image | Not present yet | Phase 4 / when uploads are built |
+| `products` | `default_supplier_id`, image | `default_supplier_id` not present; photos live in `attachments` (below), not on the product row | Phase 4 / D-078 |
 | `product_price_history` | `old_value`, `new_value`, `source_type/id` | `old_paise`, `new_paise`, `source` (text) | Values are always paise |
 | `settings` | Negative-stock rule | Not implemented; negative stock is always refused | D-019 |
 | `stock_takes` | Present | Not created | Physical count screen is V1 |

@@ -1,3 +1,4 @@
+import type { Attachment } from '@/components/Attachments';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -24,6 +25,7 @@ export type ProductRow = {
     pricing_unit: string;
     pack_size: number;
     rack_location: string | null;
+    photo_url: string | null;
     is_active: boolean;
     min_stock_qty: number;
     stock_qty: number;
@@ -82,6 +84,7 @@ export type ProductDetail = ProductRow & {
     is_quick_item: boolean;
     version: number;
     has_stock_history: boolean;
+    photo: Attachment | null;
     barcodes: { barcode: string; unit: 'pack' | 'base'; is_internal: boolean }[];
     medicine: MedicineDetails | null;
     batches: Batch[];

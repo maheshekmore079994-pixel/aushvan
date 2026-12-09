@@ -41,7 +41,7 @@ const me = (extra: object = {}) => ({
 const crocin: PosProduct = {
     id: 1, type: 'medical', name: 'Crocin 500 Tablet', name_local: null, generic_name: 'Paracetamol', strength: '500 mg', schedule: 'NONE',
     needs_prescription: false, base_unit: 'TAB', pricing_unit: 'STRIP', pack_size: 10, allow_loose_sale: true, tracks_batch: true,
-    rack_location: 'A1', price_paise: 3000, stock_qty: 130, expired_qty: 0,
+    rack_location: 'A1', photo_url: null, price_paise: 3000, stock_qty: 130, expired_qty: 0,
     batches: [
         { id: 11, batch_no: 'NEAR', expiry_date: '2027-01-31', days_to_expiry: 81, qty: 30, price_paise: 3000, mrp_paise: 3000 },
         { id: 12, batch_no: 'FAR', expiry_date: '2028-05-31', days_to_expiry: 567, qty: 100, price_paise: 3000, mrp_paise: 3000 },
@@ -252,7 +252,7 @@ describe('new sale', () => {
             ...base(me({ is_pharmacist: true })),
             'POST /sales/preview': (call) => ok(previewFor(call, { prescription: true, pharmacist: true }))(call),
             'GET /doctors': ok({ data: [{ id: 3, name: 'Dr. Meena Joshi', reg_no: 'MMC-777', clinic: 'Joshi Nursing Home', address: 'Kalyan West', phone: null, is_active: true }] }),
-            'POST /sales': () => ({ status: 201, body: bill({ prescription: { patient_name: 'Ramesh', prescriber_name: 'Dr. Meena Joshi', prescriber_address: 'Joshi Nursing Home, Kalyan West' } }) }),
+            'POST /sales': () => ({ status: 201, body: bill({ prescription: { id: 4, patient_name: 'Ramesh', prescriber_name: 'Dr. Meena Joshi', prescriber_address: 'Joshi Nursing Home, Kalyan West', attachments: [] } }) }),
             'GET /sales/55': ok(bill()),
         });
         const user = userEvent.setup();
