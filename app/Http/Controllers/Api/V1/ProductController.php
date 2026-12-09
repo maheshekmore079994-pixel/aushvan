@@ -18,6 +18,7 @@ use App\Models\DrugSchedule;
 use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Models\ProductBarcode;
+use App\Models\StockBatch;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use Illuminate\Http\JsonResponse;
@@ -252,7 +253,7 @@ class ProductController extends Controller
         $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer']]);
 
         $rows = ProductQuery::forStore($request->user()->store_id)->whereIn('id', $data['ids'])
-            ->with(['units.unit', 'barcodes'])->orderBy('name')->get()
+            ->with(['units.unit', 'barcodes', 'batches'])->orderBy('name')->get()
             ->map(fn (Product $p) => self::labelRow($p));
 
         return response()->json(['data' => $rows]);
@@ -262,7 +263,7 @@ class ProductController extends Controller
     public function makeBarcode(Request $request, Product $product): JsonResponse
     {
         abort_unless($product->store_id === $request->user()->store_id, 404);
-        $product->load(['units.unit', 'barcodes']);
+        $product->load(['units.unit', 'barcodes', 'batches']);
 
         if ($product->barcodes->isEmpty()) {
             DB::transaction(function () use ($product) {
@@ -296,6 +297,15 @@ class ProductController extends Controller
             'selling_price_paise' => $product->selling_price_paise,
             'pricing_unit' => $pricing->unit->code,
             'barcode' => $barcode?->barcode,
+            // Batches in stock, newest first, so a label can carry the batch number, expiry and that batch's price (R2).
+            'batches' => $product->batches->filter(fn (StockBatch $b) => $b->qty_sellable > 0)->sortByDesc('id')->values()->map(fn (StockBatch $b) => [
+                'id' => $b->id,
+                'batch_no' => $b->batch_no,
+                'expiry_date' => $b->expiry_date?->toDateString(),
+                'mrp_paise' => $b->mrp_paise,
+                'selling_price_paise' => $b->selling_price_paise,
+                'qty_sellable' => $b->qty_sellable,
+            ]),
         ];
     }
 

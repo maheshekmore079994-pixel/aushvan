@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, CheckField, EmptyState, PageHeader, SelectField } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
+import { formatExpiry } from '@/lib/qty';
 import { useProducts, useUnitLabel, type ProductType } from './api';
 import { TypeBadge } from './badges';
 
@@ -19,7 +20,11 @@ type LabelProduct = {
     selling_price_paise: number;
     pricing_unit: string;
     barcode: string | null;
+    batches: LabelBatch[];
 };
+type LabelBatch = { id: number; batch_no: string | null; expiry_date: string | null; mrp_paise: number; selling_price_paise: number; qty_sellable: number };
+/** One sticker: the product plus the batch chosen for it (none = product price, no batch line). */
+type Label = { product: LabelProduct; batch: LabelBatch | null };
 
 /**
  * Label sizes. Sheets are A4 sticker paper for an ordinary printer; rolls are for a label printer,
@@ -70,7 +75,7 @@ function useDebounced<T>(value: T, delay = 300): T {
 
 /** Print barcode stickers: pick products, say how many of each, choose the sticker size, print. */
 export function LabelsPage() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const unit = useUnitLabel();
     const queryClient = useQueryClient();
     const [params] = useSearchParams();
@@ -82,6 +87,8 @@ export function LabelsPage() {
     const [layout, setLayout] = useState<LayoutName>('a4_40');
     const [showPrice, setShowPrice] = useState(true);
     const [showShop, setShowShop] = useState(false);
+    const [showBatch, setShowBatch] = useState(true);
+    const [batchChoice, setBatchChoice] = useState<Record<number, number>>({}); // product id → batch id (0 = none)
     const [shopName, setShopName] = useState<string | null>(null);
 
     const term = useDebounced(search.trim());
@@ -107,7 +114,14 @@ export function LabelsPage() {
     const setCount = (id: number, count: number) => setCounts((current) => ({ ...current, [id]: Math.min(Math.max(count, 1), 500) }));
     const remove = (id: number) => setCounts(({ [id]: _removed, ...rest }) => rest);
     const size = LAYOUTS[layout];
-    const labels = products.filter((product) => product.barcode).flatMap((product) => Array.from({ length: counts[product.id] }, () => product));
+    /** The chosen batch for a product: what the operator picked, else the newest batch in stock. */
+    const batchFor = (product: LabelProduct): LabelBatch | null => {
+        if (!showBatch || product.batches.length === 0) return null;
+        const chosenId = batchChoice[product.id];
+        if (chosenId === 0) return null;
+        return product.batches.find((b) => b.id === chosenId) ?? product.batches[0];
+    };
+    const labels: Label[] = products.filter((product) => product.barcode).flatMap((product) => Array.from({ length: counts[product.id] }, () => ({ product, batch: batchFor(product) })));
     const missing = products.filter((product) => !product.barcode);
     const showResults = term.length >= 2 && found.data;
 
@@ -167,6 +181,21 @@ export function LabelsPage() {
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate font-medium">{product.name}</span>
                                             <span className="block text-sm text-ink-soft">{product.barcode ?? t('labels.no_barcode')}</span>
+                                            {showBatch && product.batches.length > 0 && (
+                                                <select
+                                                    aria-label={t('labels.batch_for', { name: product.name })}
+                                                    value={String(batchFor(product)?.id ?? 0)}
+                                                    onChange={(e) => setBatchChoice((all) => ({ ...all, [product.id]: Number(e.target.value) }))}
+                                                    className="mt-1 h-8 max-w-full rounded-md border border-line bg-white px-2 text-sm"
+                                                >
+                                                    {product.batches.map((b) => (
+                                                        <option key={b.id} value={b.id}>
+                                                            {b.batch_no ?? '—'}{b.expiry_date ? ` · ${formatExpiry(b.expiry_date, i18n.language)}` : ''} · {formatMoney(b.mrp_paise > 0 ? b.mrp_paise : b.selling_price_paise)}
+                                                        </option>
+                                                    ))}
+                                                    <option value={0}>{t('labels.no_batch')}</option>
+                                                </select>
+                                            )}
                                         </span>
                                         {product.barcode ? (
                                             <span className="inline-flex items-center rounded-lg border border-line">
@@ -209,6 +238,7 @@ export function LabelsPage() {
                             />
                             <CheckField label={t('labels.show_price')} checked={showPrice} onChange={setShowPrice} />
                             <CheckField label={t('labels.show_shop')} checked={showShop} onChange={setShowShop} />
+                            <CheckField label={t('labels.show_batch')} help={t('labels.show_batch_help')} checked={showBatch} onChange={setShowBatch} />
                         </div>
                     </Card>
                 </div>
@@ -233,7 +263,7 @@ export function LabelsPage() {
                                 style={{ gridTemplateColumns: `repeat(${size.columns}, ${size.width}mm)` }}
                                 data-testid="label-sheet"
                             >
-                                {labels.map((product, index) => (
+                                {labels.map(({ product, batch }, index) => (
                                     <div
                                         key={`${product.id}-${index}`}
                                         className="flex flex-col items-center justify-center overflow-hidden border border-dashed border-line px-1 text-center leading-tight text-black"
@@ -241,10 +271,16 @@ export function LabelsPage() {
                                     >
                                         {showShop && shopName && <span className="w-full truncate text-[7px] font-semibold uppercase">{shopName}</span>}
                                         <span className="w-full truncate text-[9px] font-semibold">{product.name}</span>
-                                        <BarcodeSvg value={product.barcode as string} height={size.height >= 30 ? 44 : size.height >= 25 ? 30 : 22} />
+                                        <BarcodeSvg value={product.barcode as string} height={batch ? (size.height >= 30 ? 36 : size.height >= 25 ? 24 : 18) : size.height >= 30 ? 44 : size.height >= 25 ? 30 : 22} />
+                                        {batch && (
+                                            <span className="w-full truncate text-[7px]">
+                                                {batch.batch_no && `B.${batch.batch_no}`}
+                                                {batch.expiry_date && ` Exp ${formatExpiry(batch.expiry_date, 'en')}`}
+                                            </span>
+                                        )}
                                         {showPrice && (
                                             <span className="text-[9px] font-bold">
-                                                {product.mrp_paise > 0 ? `MRP ${formatMoney(product.mrp_paise)}` : formatMoney(product.selling_price_paise)}
+                                                {(batch ?? product).mrp_paise > 0 ? `MRP ${formatMoney((batch ?? product).mrp_paise)}` : formatMoney((batch ?? product).selling_price_paise)}
                                                 <span className="font-normal"> / {unit(product.pricing_unit, 1)}</span>
                                             </span>
                                         )}

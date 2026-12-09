@@ -44,7 +44,7 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   over the old one and tries sign-in, a sale with camera scanning, a report PDF through the share sheet and sign-out
   on the live server; fix what that shows. Then a release keystore and app icon (needs the owner's logo and a
   password kept outside the repo); then the owner's test of the connected Windows package on a shop PC; then the
-  v1.1 items below (product photos, batch labels, WhatsApp sharing, Playwright run, performance pass).
+  v1.1 items below (product photos, Playwright run, performance pass; batch labels and WhatsApp sharing were built 2026-12-09).
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
   on bills), POS extras (hold/resume, discount limits), restore screen; then the hosted deployment (subdomain on

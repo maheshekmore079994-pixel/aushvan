@@ -974,7 +974,11 @@
         "missing_note_one": "{{count}} product has no barcode and is left out. Press “Make barcode” to include it.",
         "missing_note_other": "{{count}} products have no barcode and are left out. Press “Make barcode” to include them.",
         "empty": "No labels yet",
-        "empty_help": "Search for a product on the left and add it. Products without a barcode can get a shop barcode with one press."
+        "empty_help": "Search for a product on the left and add it. Products without a barcode can get a shop barcode with one press.",
+        "show_batch": "Print batch and expiry",
+        "show_batch_help": "Medicines get the batch number, expiry month and that batch's MRP. Pick the batch under each product.",
+        "batch_for": "Batch for {{name}}",
+        "no_batch": "No batch on the label"
     },
     "scan": {
         "button": "Scan with camera",

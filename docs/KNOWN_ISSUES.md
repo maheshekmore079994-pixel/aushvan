@@ -63,7 +63,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | # | Issue | Impact | Action |
 |---|---|---|---|
 | R1 | Labels have not been printed on real sticker paper or a label printer. Sticker sizes are common Indian sizes, not measured against a product. | Labels may not line up with the stickers; margins depend on the printer. | Test with the shop's sticker paper; add adjustable margins if needed. |
-| R2 | One barcode per product. No batch-wise barcode; batch and expiry are not printed on labels. | A scan cannot choose the batch; the sale screen picks first-expiry-first. | With purchases (Phase 4). |
+| R2 | One barcode per product: a scan cannot choose the batch; the sale screen picks first-expiry-first. Labels print the chosen batch's number, expiry month and MRP since 2026-12-09 (newest batch in stock by default), but the barcode itself stays the product's. | A scanned sticker from an old batch adds the product, not that batch. | A batch-wise barcode (GS1 with AI 10/17) is a later item. |
 | R3 | Only the product list turns into cards on a phone. Sales history, udhar, expiry, users and report tables scroll sideways. | Usable but not comfortable on a phone. | Convert the most used ones after owner feedback. |
 | R4 | The application can be installed from the browser but does nothing without a connection. | "Installed" must not be read as "offline". | Phase 9. |
 | R5 | No product photos. Icons and colour tiles are used instead. | Operators cannot recognise products by picture. | Listed under the owner-requested work. |

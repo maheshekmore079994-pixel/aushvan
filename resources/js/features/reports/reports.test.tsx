@@ -285,7 +285,13 @@ describe('barcode labels', () => {
     it('makes a shop barcode for a product without one and lays out the labels', async () => {
         const user = userEvent.setup();
         let barcode: string | null = null;
-        const label = () => ({ id: 6, name: 'Loose Jaggery', name_local: null, type: 'general', mrp_paise: 0, selling_price_paise: 6000, pricing_unit: 'KG', barcode });
+        const label = () => ({
+            id: 6, name: 'Loose Jaggery', name_local: null, type: 'general', mrp_paise: 0, selling_price_paise: 6000, pricing_unit: 'KG', barcode,
+            batches: [
+                { id: 21, batch_no: 'NEW1', expiry_date: '2028-05-31', mrp_paise: 6500, selling_price_paise: 6000, qty_sellable: 4 },
+                { id: 20, batch_no: 'OLD1', expiry_date: '2027-01-31', mrp_paise: 0, selling_price_paise: 6000, qty_sellable: 2 },
+            ],
+        });
         const calls = mockServer({
             ...base(['owner'], ownerPermissions),
             'GET /products': ok({ data: [{ id: 6, type: 'general', name: 'Loose Jaggery' }], meta: { total: 1, page: 1, last_page: 1 }, matched_barcode: false }),
@@ -312,9 +318,18 @@ describe('barcode labels', () => {
         const sheet = screen.getByTestId('label-sheet');
         expect(sheet.children).toHaveLength(3);
         expect(within(sheet).getAllByRole('img', { name: '2000000000060' })).toHaveLength(3);
-        expect(within(sheet).getAllByText(/₹60.00/)).toHaveLength(3);
+        // The newest batch is printed by default with its own MRP, batch number and expiry month.
+        expect(within(sheet).getAllByText(/MRP ₹65.00/)).toHaveLength(3);
+        expect(within(sheet).getAllByText(/B\.NEW1 Exp May 2028/)).toHaveLength(3);
         // A real barcode was drawn, not an empty picture.
         expect(sheet.querySelectorAll('svg rect').length).toBeGreaterThan(10);
+
+        // Another batch can be chosen, or none at all (then the product price is printed).
+        await user.selectOptions(screen.getByLabelText('Batch for Loose Jaggery'), '20');
+        expect(within(sheet).getAllByText(/B\.OLD1 Exp Jan 2027/)).toHaveLength(3);
+        await user.click(screen.getByRole('checkbox', { name: /Print batch and expiry/ }));
+        expect(within(sheet).queryByText(/B\./)).toBeNull();
+        expect(within(sheet).getAllByText(/₹60.00/)).toHaveLength(3);
     });
 });
 

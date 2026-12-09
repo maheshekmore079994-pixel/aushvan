@@ -6,6 +6,7 @@ use App\Actions\SaveProduct;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\AuditLog;
+use App\Models\StockBatch;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +102,17 @@ class RolesAndLabelsTest extends TestCase
         $this->assertSame('8901030000017', $rows[0]['barcode']);
         $this->assertSame(4500, $rows[0]['mrp_paise']);
         $this->assertNull($rows[1]['barcode']);
+        $this->assertSame([], $rows[0]['batches']);
+
+        // Batches in stock come with the label, newest first, with their own printed MRP; a sold-out batch does not.
+        $open = fn (string $batch, int $qty, int $mrp) => $this->postJson("/api/v1/products/{$soap->id}/opening-stock", ['items' => [['qty' => $qty, 'cost_paise' => 3000, 'batch_no' => $batch, 'expiry_month' => '2028-05', 'mrp_paise' => $mrp, 'selling_price_paise' => 4200]]], ['Idempotency-Key' => 'lbl-'.$batch])->assertCreated();
+        $open('OLD', 3, 4400);
+        $open('NEW', 3, 4600);
+        $open('GONE', 1, 4700);
+        StockBatch::where('batch_no', 'GONE')->update(['qty_sellable' => 0]);
+        $batches = collect($this->getJson("/api/v1/products/labels?ids[]={$soap->id}")->json('data.0.batches'));
+        $this->assertSame(['NEW', 'OLD'], $batches->pluck('batch_no')->all());
+        $this->assertSame([4600, '2028-05-31'], [$batches[0]['mrp_paise'], $batches[0]['expiry_date']]);
 
         $made = $this->postJson("/api/v1/products/{$loose->id}/barcode")->assertOk()->json('barcode');
         $this->assertMatchesRegularExpression('/^20\d{11}$/', $made);
