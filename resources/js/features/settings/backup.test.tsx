@@ -158,6 +158,58 @@ describe('backup screen', () => {
         expect(screen.queryByRole('link', { name: 'Backup' })).not.toBeInTheDocument();
     });
 
+    it('lets the owner restore a verified backup after the password and the word RESTORE, then signs everyone out', async () => {
+        const user = userEvent.setup();
+        let signedIn = true;
+        const calls = mockServer({
+            ...base(),
+            'GET /auth/me': () => (signedIn ? { status: 200, body: me(owner) } : { status: 401, body: { message: 'Unauthenticated.' } }),
+            'GET /backups': ok(overview('E:\\AUSHVAN Backups', [verified, { ...verified, id: 4, status: 'failed', error: 'backup_counts_differ', downloadable: false }])),
+            'POST /backups/3/restore': (call) => {
+                if (call.body.password !== 'demo-pass-123') return { status: 422, body: { message: 'Wrong password.', errors: { password: ['Wrong password.'] } } };
+                signedIn = false;
+                return { status: 200, body: { restored: 'AUSHVAN-backup-jay-20261126-101500.zip', tables: 40, counts: { sales: 63 }, safety_backup: 'AUSHVAN-backup-jay-20261209-before-restore.zip' } };
+            },
+        });
+        renderApp('/settings/backup');
+
+        // Only the verified row offers Restore.
+        const restoreButtons = await screen.findAllByRole('button', { name: /^Restore AUSHVAN-backup/ });
+        expect(restoreButtons).toHaveLength(1);
+        await user.click(restoreButtons[0]);
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(/Everything in the system will be replaced/)).toBeInTheDocument();
+        const confirmButton = within(dialog).getByRole('button', { name: 'Restore now' });
+        expect(confirmButton).toBeDisabled();
+
+        await user.type(within(dialog).getByLabelText('Your password'), 'wrong');
+        await user.type(within(dialog).getByLabelText('Type RESTORE to confirm'), 'restore');
+        expect(confirmButton).toBeEnabled();
+        await user.click(confirmButton);
+        expect(await within(dialog).findByText('Wrong password.')).toBeInTheDocument();
+        expect(calls.filter((c) => c.path === '/backups/3/restore')).toHaveLength(1);
+
+        await user.type(within(dialog).getByLabelText('Your password'), 'demo-pass-123');
+        await user.click(within(dialog).getByRole('button', { name: 'Restore now' }));
+
+        expect(await screen.findByText('The backup was restored. Sign in again.')).toBeInTheDocument();
+        expect(calls.filter((c) => c.path === '/backups/3/restore').at(-1)?.body).toEqual({ password: 'demo-pass-123', confirm: 'restore' });
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument());
+    });
+
+    it('offers no restore to a manager with the backup permission', async () => {
+        mockServer({
+            ...base(),
+            'GET /auth/me': ok({ ...me(owner), roles: ['manager'] }),
+            'GET /backups': ok(overview('E:\\AUSHVAN Backups', [verified])),
+        });
+        renderApp('/settings/backup');
+        expect(await screen.findByText('Verified')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument();
+        expect(screen.getByText('Only the owner can restore a backup.')).toBeInTheDocument();
+    });
+
     it('formats sizes for people', () => {
         expect(formatBytes(97416)).toBe('97 KB');
         expect(formatBytes(7_200_000_000)).toBe('7.2 GB');

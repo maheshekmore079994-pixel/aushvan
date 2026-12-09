@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\MakeBackup;
 use App\Domain\Backup\BackupFolder;
+use App\Domain\Backup\BackupRestorer;
 use App\Domain\Shared\Audit;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
@@ -11,6 +12,8 @@ use App\Models\Backup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -65,6 +68,68 @@ class BackupController extends Controller
         Audit::log('backup.downloaded', $backup);
 
         return response()->download($file, $backup->file_name, ['Content-Type' => 'application/zip']);
+    }
+
+    /**
+     * Puts a listed backup's data back (D7): owner only, with the owner's password and the word RESTORE typed.
+     * The archive is checked, the current data is saved first as a "before restore" backup, then every table
+     * is replaced in one transaction. Signs everyone out: the users in the database are the backup's now.
+     */
+    public function restore(Request $request, Backup $backup, BackupRestorer $restorer, MakeBackup $make): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($backup->store_id === $user->store_id, 404);
+        abort_unless($user->isOwner(), 403, 'Only an owner can restore a backup.');
+        $data = $request->validate([
+            'password' => ['required', 'string'],
+            'confirm' => ['required', 'string'],
+        ]);
+
+        $key = 'restore:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw new BusinessRuleException('too_many_attempts', 'Too many wrong attempts. Wait 15 minutes.');
+        }
+        if (! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($key, 900);
+            throw ValidationException::withMessages(['password' => ['Wrong password.']]);
+        }
+        if (strtoupper(trim($data['confirm'])) !== 'RESTORE') {
+            throw ValidationException::withMessages(['confirm' => ['Type RESTORE to confirm.']]);
+        }
+        RateLimiter::clear($key);
+
+        $file = $this->restorableFile($backup);
+        if ($file === null) {
+            throw new BusinessRuleException('backup_file_gone', 'This backup is no longer on this computer or the backup folder.');
+        }
+
+        $restorer->check($file);
+        $safety = $make->handle($user->store, $user, MakeBackup::BEFORE_RESTORE, keep: [$file]);
+        if (! $safety->isVerified()) {
+            throw new BusinessRuleException('restore_safety_failed', 'The current data could not be saved first; nothing was restored.', ['error' => $safety->error]);
+        }
+        $result = $restorer->restore($file);
+        Audit::log('backup.restored', $backup, new: ['file' => $backup->file_name, 'counts' => $result['counts']], userId: $user->id, storeId: $user->store_id);
+
+        return response()->json(['restored' => true, 'tables' => $result['tables'], 'counts' => $result['counts'], 'safety_backup' => $safety->file_name]);
+    }
+
+    /** The backup's file where it still exists: the copy on this computer, else the copy in the backup folder. */
+    private function restorableFile(Backup $backup): ?string
+    {
+        if (! $backup->isVerified()) {
+            return null;
+        }
+        $localDir = realpath((string) config('shop.backup.local_dir'));
+        $local = $backup->local_path !== null ? realpath($backup->local_path) : false;
+        if ($backup->hasLocalFile() && $local !== false && $localDir !== false && str_starts_with($local, $localDir.DIRECTORY_SEPARATOR)) {
+            return $local;
+        }
+        if ($backup->folder_path !== null && is_file($backup->folder_path)) {
+            return $backup->folder_path;
+        }
+
+        return null;
     }
 
     /** Sets or clears the backup folder (USB stick / second disk). */

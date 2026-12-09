@@ -10,9 +10,9 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   printing, role management, Hindi, and phone-friendly screens, pointing at MargBooks and Vyapar as references.
   That work was done next, ahead of the planned order (decision D-030): it brought forward the reports from
   Phase 7, the role screen from Phase 8, Hindi and label printing from V1.
-- **Not built:** restore screen, CSV product import, settings screens for categories / tax rates / units / schedules,
-  Windows installer (zip exists). Purchases and suppliers (Phase 4) and backup were built on 2026-11-26; hold/resume
-  and discount / price controls on 2026-12-09; the Android app on 2026-12-06.
+- **Not built:** settings screens for categories / tax rates / units / schedules,
+  Windows installer (zip exists). Purchases and suppliers (Phase 4) and backup were built on 2026-11-26; hold/resume,
+  discount / price controls, CSV import and the restore screen on 2026-12-09; the Android app on 2026-12-06.
 - **Phases 1–3 are not closed.** Open for all: no
   bill, report or label has been printed on a real printer. Screens were checked from screenshots of the running
   app (laptop and phone widths, three languages) by the developer tool, not yet by the owner.
@@ -31,6 +31,10 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   (slow or never on some phones). Public requests now pass `auth: false`, storage calls time out (3 s) and count as
   "no token", `/auth/me` is skipped without a token, and every request has a 30 s timeout that ends in the
   No-connection screen. 8 focused frontend tests (`lib/nativeStartup.test.tsx`); versionCode 2 / 1.1.
+- **2026-12-09 (remaining modules):** hold / resume, discount limits and price override (D-071, `PosExtrasTest`);
+  CSV product import with template and dry run (D-072, `ProductImportTest`); Restore screen on Settings → Backup
+  (D-073, `RestoreScreenTest`): owner only, password and the word RESTORE, safety backup first, 5 wrong passwords
+  lock restore for 15 minutes, everyone is signed out afterwards. KNOWN_ISSUES D7 closed.
 - **Next task:** owner installs the versionCode 2 APK over the old one and tries sign-in, a sale with camera scanning
   and sign-out on the live server; fix what that shows. Then a release keystore and app icon; then the owner's test of the connected Windows
   package on a shop PC; then the v1.1 items below.
@@ -222,7 +226,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 
 ## Phase 8 — Production readiness
 
-- [~] Backup, verification, restore (both databases) — built 2026-11-26 (D-059): archive + verifier + restorer, Settings → Backup, USB folder, automatic daily copy, `backup:run` / `backup:restore`; **pending:** restore screen (D7), encryption (D8), recovery rehearsal on the desktop build with the owner
+- [~] Backup, verification, restore (both databases) — built 2026-11-26 (D-059): archive + verifier + restorer, Settings → Backup, USB folder, automatic daily copy, `backup:run` / `backup:restore`; restore screen 2026-12-09 (D-073: owner password + typed RESTORE, safety copy first, everyone signed out); **pending:** encryption (D8), recovery rehearsal on the desktop build with the owner
 - [ ] Security review (see `SECURITY_AND_BACKUP.md` checklist)
 - [ ] Performance pass on a low-end PC with 5,000 products / 50,000 bills
 - [ ] Playwright end-to-end run of all 15 scenarios

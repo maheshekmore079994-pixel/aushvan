@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, HardDrive, Save, ShieldCheck } from 'lucide-react';
+import { Download, HardDrive, History, Save, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, PageHeader, Spinner, TextField } from '@/components/ui';
+import { Alert, Badge, Button, Card, Modal, PageHeader, Spinner, TextField } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { api, ApiError, apiUrl, NetworkError, newIdempotencyKey } from '@/lib/api';
+import { meKey, statusKey, useSession } from '@/features/auth/session';
 import { dashboardKey } from '@/features/dashboard/api';
 import { backupsKey, useBackups, type BackupOverview, type BackupRow } from './api';
 
@@ -32,6 +33,8 @@ export function BackupPage() {
     const bytes = useBytes();
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState<BackupRow | null>(null);
+    const [restoring, setRestoring] = useState<BackupRow | null>(null);
+    const isOwner = useSession().user.roles.includes('owner');
 
     if (overview.isError) return <Alert>{t('app.error_generic')}</Alert>;
     if (overview.isPending) return <Spinner label={t('common.loading')} shape="page" />;
@@ -122,7 +125,7 @@ export function BackupPage() {
                                         {row.folder_path ? row.folder_path : t('backup.this_pc_only')}
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-2 text-right">{bytes(row.size_bytes)}</td>
-                                    <td className="px-3 py-2 text-right">
+                                    <td className="whitespace-nowrap px-3 py-2 text-right">
                                         {row.downloadable && (
                                             <a
                                                 href={apiUrl(`/backups/${row.id}/download`)}
@@ -131,6 +134,17 @@ export function BackupPage() {
                                                 <Download className="size-4" aria-hidden />
                                                 {t('backup.download')}
                                             </a>
+                                        )}
+                                        {isOwner && row.status === 'verified' && (row.downloadable || row.folder_path) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setRestoring(row)}
+                                                className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-danger hover:bg-danger-soft"
+                                                aria-label={`${t('backup.restore_button')} ${row.file_name}`}
+                                            >
+                                                <History className="size-4" aria-hidden />
+                                                {t('backup.restore_button')}
+                                            </button>
                                         )}
                                     </td>
                                 </tr>
@@ -141,10 +155,72 @@ export function BackupPage() {
             </Card>
 
             <Card title={t('backup.restore_title')}>
-                <p className="text-sm text-ink-soft">{t('backup.restore_help')}</p>
-                <pre className="mt-2 overflow-x-auto rounded-lg bg-surface p-3 text-xs">php artisan backup:restore &quot;{t('backup.restore_file_placeholder')}&quot;</pre>
+                <p className="text-sm text-ink-soft">{isOwner ? t('backup.restore_screen_help') : t('backup.restore_owner_only')}</p>
+                <details className="mt-2 text-sm text-ink-soft">
+                    <summary className="cursor-pointer font-medium">{t('backup.restore_cli_title')}</summary>
+                    <p className="mt-1">{t('backup.restore_help')}</p>
+                    <pre className="mt-2 overflow-x-auto rounded-lg bg-surface p-3 text-xs">php artisan backup:restore &quot;{t('backup.restore_file_placeholder')}&quot;</pre>
+                </details>
             </Card>
+
+            {restoring && <RestoreDialog row={restoring} onClose={() => setRestoring(null)} />}
         </div>
+    );
+}
+
+/** Owner's password and the word RESTORE, then the server replaces everything and everyone is signed out. */
+function RestoreDialog({ row, onClose }: { row: BackupRow; onClose: () => void }) {
+    const { t, i18n } = useTranslation();
+    const toast = useToast();
+    const queryClient = useQueryClient();
+    const [password, setPassword] = useState('');
+    const [confirm, setConfirm] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<unknown>(null);
+    const when = new Date(row.created_at).toLocaleString(`${i18n.language}-IN-u-nu-latn`, { dateStyle: 'medium', timeStyle: 'short' });
+
+    async function submit(event: FormEvent) {
+        event.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+            await api(`/backups/${row.id}/restore`, { method: 'POST', body: { password, confirm } });
+            toast('success', t('backup.restore_done'));
+            // The users in the database are the backup's now: start again from the sign-in screen.
+            queryClient.setQueryData(meKey, null);
+            queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== meKey[0] && query.queryKey[0] !== statusKey[0] });
+        } catch (e) {
+            setError(e);
+            setPassword('');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const field = (name: string) => (error instanceof ApiError ? error.first(name) : undefined);
+    let message: string | null = null;
+    if (error instanceof NetworkError) message = t('app.no_connection_help');
+    else if (error instanceof ApiError && error.status !== 422) message = error.code ? t(`errors.${error.code}`, { defaultValue: error.message }) : error.message;
+    else if (error && !(error instanceof ApiError)) message = t('app.error_generic');
+
+    return (
+        <Modal title={t('backup.restore_dialog_title')} open onClose={onClose} closeLabel={t('common.close')}>
+            <form onSubmit={submit} className="dialog-body flex flex-col gap-3" noValidate>
+                <Alert tone="warning">{t('backup.restore_warning', { when, file: row.file_name })}</Alert>
+                {row.counts && <p className="text-sm text-ink-soft">{t('backup.counts_line', { sales: row.counts.sales ?? 0, products: row.counts.products ?? 0, customers: row.counts.customers ?? 0 })}</p>}
+                {message && <Alert>{message}</Alert>}
+                <TextField label={t('backup.restore_password')} type="password" value={password} onChange={setPassword} error={field('password')} autoComplete="current-password" required />
+                <TextField label={t('backup.restore_type_word')} value={confirm} onChange={setConfirm} error={field('confirm')} autoCapitalize="characters" required />
+                <div className="flex justify-end gap-2">
+                    <Button variant="secondary" type="button" onClick={onClose}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button variant="danger" type="submit" busy={busy} disabled={password === '' || confirm.trim().toUpperCase() !== 'RESTORE'}>
+                        {t('backup.restore_confirm')}
+                    </Button>
+                </div>
+            </form>
+        </Modal>
     );
 }
 

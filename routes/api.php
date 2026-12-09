@@ -179,6 +179,7 @@ Route::prefix('v1')->group(function () {
             Route::post('backups', [BackupController::class, 'store'])->middleware(['idempotent', 'throttle:6,1']);
             Route::post('backups/auto', [BackupController::class, 'auto'])->middleware('throttle:6,1');
             Route::get('backups/{backup}/download', [BackupController::class, 'download']);
+            Route::post('backups/{backup}/restore', [BackupController::class, 'restore'])->middleware('throttle:12,1'); // owner only, checked inside
             Route::put('backups/folder', [BackupController::class, 'updateFolder']);
         });
 
