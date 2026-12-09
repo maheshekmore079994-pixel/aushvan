@@ -48,6 +48,8 @@ its own test file) as background agents. Fix every confirmed finding and give it
 | `docs/UI_UX_GUIDELINES.md` | Any screen or component |
 | `docs/OFFLINE_WINDOWS_STRATEGY.md` | Deployment, offline, desktop packaging, sync |
 | `docs/HOSTING_CPANEL.md` | Putting the application on a cPanel / shared-hosting account |
+| `docs/DEPLOYMENT.md` | Installing or updating any shape (own server, cPanel, Windows PC, Android); go-live checklist |
+| `docs/OPERATOR_GUIDE.md` | What the counter staff are told; keep it true when a workflow changes |
 | `docs/SECURITY_AND_BACKUP.md` | Auth, permissions, uploads, backups |
 | `docs/IMPLEMENTATION_PLAN.md` | Every session |
 | `docs/DECISION_LOG.md` | Before changing an earlier decision |

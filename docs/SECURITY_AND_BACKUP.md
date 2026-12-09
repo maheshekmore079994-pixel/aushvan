@@ -128,3 +128,16 @@ bill book and enter them when the connection returns.
 Permission tests for every endpoint · dependency vulnerability audit (`composer audit`, `npm audit`) ·
 upload abuse tests · session/CSRF tests · backup → restore → integrity round trip on both MySQL and SQLite ·
 debug mode off, error pages without stack traces · least-privilege database user.
+
+### Security review of 2026-12-09 (developer; the owner's sign-off is still needed)
+
+| Check | Result |
+|---|---|
+| Permission on every endpoint | `tests/Feature/RouteSecurityTest.php`: every API route except five public ones (`app/status`, `setup`, `auth/login`, `auth/token`, signed `files/{id}`) requires `auth:sanctum` + `active`; every data-changing route either carries a `can:` middleware or is on the test's explained list (FormRequest / controller checks). 118 "forbidden" assertions across the feature tests exercise the roles. The test fails when a new route is added without a permission. |
+| Dependency audit | `composer audit`: 17 advisories (Laravel 13.42, Symfony routing / http-kernel / mailer) fixed by updating to Laravel 13.46 and the patched Symfony components — clean. `npm audit`: `ws` fixed by `npm audit fix`; `tar` inside the dev-only `@capacitor/cli` overridden to 8.x in `package.json` — clean. Repeat both before every release. |
+| Upload abuse | `tests/Feature/AttachmentsTest.php`: executable refused, PDF refused where a picture is required, 6 MB refused, wrong kind refused, other shop's owner → 404, wrong role → 403; images re-encoded by GD; files outside the web root; served only through a signed, expiring link (wrong signature → 403). |
+| Session / CSRF | `AuthTest` / `ApiTokenAuthTest`: cookie sign-in only from a stateful origin (`not_shop_network` otherwise), secure cookie in production, bearer tokens for the Android app with the same lock-out rules; the API client sends the `Origin` header and Sanctum's CSRF cookie. |
+| Backup round trip | `BackupTest` / `BackupRobustnessTest` / `RestoreScreenTest`: archive → verify → restore → recount on SQLite in every run and on MariaDB in the MariaDB run (HOW_TO_RUN §5). |
+| Debug off, no stack traces | Production `.env` sets `APP_DEBUG=false` (DEPLOYMENT.md shape A step 4; checked on the live server 2026-12-06). API errors are JSON with a `code`; a signed-out visitor to a non-API address is sent to the sign-in screen. **To re-check after every deploy:** open a wrong address and a wrong API address once. |
+| Least-privilege database user | The live server's user was created by the trimora-infra `deploy` script for the one database. **To confirm by reading the grants on the server** (`SHOW GRANTS`); not verifiable from this repository. |
+| Left open | Timing difference between an unknown username and a wrong password (KNOWN_ISSUES V3; login is throttled). Backup archives unencrypted (D8). A file link stays valid 24 hours after the viewer's role is withdrawn (acceptable: it needs the exact link). |

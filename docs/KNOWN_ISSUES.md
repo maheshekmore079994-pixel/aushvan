@@ -1,12 +1,12 @@
 # Known Issues, Limitations and Items to Confirm
 
-Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested redesign, reports, roles, labels and Hindi).
+Updated 2026-12-09 (stale rows from earlier phases struck through with the date they closed; open rows are still true).
 
 ## Environment
 
 | # | Issue | Impact | Action |
 |---|---|---|---|
-| E1 | MySQL/MariaDB is not installed on the development PC. | Production database cannot be tested locally; SQLite alone would hide MySQL-specific problems. | Owner to allow installation (question Q4) before Phase 1 closes. |
+| E1 | ~~MySQL/MariaDB is not installed on the development PC.~~ Closed 2026-11-19: MariaDB 10.10 (WAMP) runs the suite (P1); development uses MySQL since 2026-12-06 (D-067). | — | — |
 | E2 | PHP extensions checked 2026-11-11: `pdo_sqlite`, `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`, `bcmath`, `fileinfo`, `sodium` are all loaded. | None. | Closed. |
 | E3 | Node 26 with Vite 8: build and tests run without problems (2026-11-11). | None. | Closed. |
 
@@ -21,7 +21,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | P5 | Closed 2026-11-11: Hindi added. Like the Marathi, it was written by the developer tool. | Wording may be unnatural. | Review by a Hindi speaker before the pilot. |
 | P6 | Closed 2026-11-11: the owner edits roles on Settings → Roles. | — | — |
 | P7 | The top-bar connection indicator uses the browser's online/offline signal. | It shows "Online" when the PC has a network but the server is unreachable; requests then show their own error. | Add a server heartbeat with the POS in Phase 3. |
-| P8 | The counter PIN can be set but nothing uses it yet. | — | Used from Phase 3 (overrides) and Phase 6 (pharmacist verification). |
+| P8 | ~~The counter PIN can be set but nothing uses it yet.~~ Closed: the PIN approves overrides (Phase 3) and verifies the pharmacist (Phase 6). | — | — |
 | P9 | The skeleton's `jobs`, `cache` and `personal_access_tokens` tables exist but are unused. | None. | Leave; harmless. |
 
 ## Phase 2 limitations
@@ -29,33 +29,33 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | # | Issue | Impact | Action |
 |---|---|---|---|
 | S1 | Closed 2026-11-11: billing is built. | — | — |
-| S2 | Products cannot be imported from CSV/Excel; only exported. | Opening data must be typed product by product. | Next task. |
+| S2 | ~~Products cannot be imported from CSV/Excel; only exported.~~ Closed 2026-12-09 (D-072): Products → Import with a template and a dry run. | — | — |
 | S3 | ~~No settings screens for categories, tax rates, units or drug schedules.~~ Closed 2026-12-09 (D-074): Settings → Lists. A unit added there shows its own name (local name in Marathi / Hindi) wherever the catalogue options are loaded, and its code elsewhere. | — | — |
-| S4 | One pack level per product (tablet + strip). No box/carton unit. | Purchases in boxes cannot be entered yet. | Phase 4. |
-| S5 | Opening stock assumes the cost typed includes GST; it has no supplier or invoice. | Acceptable for opening stock only. | Purchases (Phase 4) record supplier, invoice and tax. |
+| S4 | One pack level per product (tablet + strip). No box/carton unit. | A carton bought from the supplier is entered as the number of strips it holds. | Still open after Phase 4; add when a shop asks. |
+| S5 | Opening stock assumes the cost typed includes GST; it has no supplier or invoice. | Acceptable for opening stock only. | Purchases (built 2026-11-26) record supplier, invoice and tax; opening stock stays as it is. |
 | S6 | Single-lot adjustment quantities are typed in the smallest unit (tablets, grams); the Stock count screen takes packs and loose. | Slower for large quantities on the single-lot dialog. | Review after owner feedback. |
 | S7 | The demo seeder assigns drug schedules, GST rates, HSN codes and prices for illustration. | Must not be copied into a real shop. | Stated in the seeder; real data is entered by the shop. |
 | S8 | Closed 2026-12-09: barcode labels, the stock count screen, the bulk price update and product photos are all built. | — | — |
 | S9 | The "same composition" list is not built. | — | Requirement D7 (V1). |
 | S10 | Export downloads through a plain link; with an expired session the browser shows a short JSON message instead of the sign-in screen. | Cosmetic. | Handle with the reports module. |
-| S11 | Expiry-date comparisons in stock queries were tested on SQLite only. | A MySQL-specific date difference would not be seen. | Covered by the pending MySQL run (P1). |
+| S11 | ~~Expiry-date comparisons in stock queries were tested on SQLite only.~~ Closed 2026-11-19 with the MariaDB run (P1). | — | — |
 
 ## Phase 3 limitations
 
 | # | Issue | Impact | Action |
 |---|---|---|---|
-| B1 | No returns, refunds or bill cancellation. | A wrong bill cannot be corrected in the system. | Next task. Do not use for real trade before this exists. |
-| B2 | No hold / resume. | One bill at a time per browser. | Phase 3. |
-| B3 | No discount control on the sale screen (the server supports a line discount percent). No price override. | Bills are always at the batch selling price. | With permission limits, Phase 3. |
+| B1 | ~~No returns, refunds or bill cancellation.~~ Closed 2026-11-19: returns, credit notes and cancellation (see "Returns and cancellation"). | — | — |
+| B2 | ~~No hold / resume.~~ Closed 2026-12-09 (D-071). | — | — |
+| B3 | ~~No discount control on the sale screen. No price override.~~ Closed 2026-12-09 (D-071): discount limit per shop setting with an override permission, price override permission. | — | — |
 | B4 | One bill layout, sized for 80 mm. Not tried on a real printer; 58 mm and a full A4 invoice are not built. | Layout may need adjusting for the shop's printer. | Needs the printer model (question Q5). |
 | B5 | The sale screen asks the server to price the cart after every change. | On a slow connection totals lag behind typing. | Acceptable for a local install; measure on hosted. |
 | B6 | Every cut-strip sale is allowed without pharmacist approval. | See D-029. | Confirm with the Drug Inspector. |
-| B7 | No H1 register or prescription-sales report yet; the data is saved with each bill. | Registers cannot be printed. | Phase 6. |
+| B7 | ~~No H1 register or prescription-sales report yet.~~ Closed 2026-11-26: both are reports (Phase 6). | — | — |
 | B8 | Buyer GSTIN / address cannot be entered on a bill; IGST is never charged. | Bills to registered or out-of-state buyers are not supported. | V1. |
 | B9 | Bills below Rs 200 are always issued; there is no daily consolidated bill. | None for compliance; every sale gets a number. | By design for now. |
-| B10 | No cash session: payments are not tied to an opened day. | Day closing cannot be done. | Phase 7. |
+| B10 | ~~No cash session: payments are not tied to an opened day.~~ Closed 2026-11-26 (D-062). | — | — |
 | B11 | The udhar limit and its override reuse the `sales.price_override` permission. | Only the owner can set limits or go over them. | Owner to confirm (D-027). |
-| B12 | No opening udhar balances; no reversal entries from the screen. | Existing customer debts cannot be brought in. | Phase 5. |
+| B12 | ~~No opening udhar balances; no reversal entries from the screen.~~ Closed 2026-11-26 (D-063). | — | — |
 | B13 | Store managers cannot see sales history (it needs the billing permission). | — | Reports module. |
 
 ## Limitations of the 2026-11-11 redesign, reports, roles and labels
@@ -69,10 +69,10 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | R5 | Product photos (one per product) are added on the product page and shown on the product list and the sale screen's quick items since 2026-12-09 (D-078). Search results on the sale screen stay text-only to keep them fast. | — | Closed. |
 | R6 | Reports are limited to 5,000 lines each and are calculated on request. | A very long period shows a "choose a shorter period" note. | Measure with real volumes (Phase 8 performance pass). |
 | R7 | Profit in reports and on the dashboard is gross profit before expenses, and opening-stock cost is taken as typed (GST-inclusive). | For a GST-registered shop profit on opening stock is understated. | Correct once purchases record tax separately (Phase 4). |
-| R8 | The PDF library adds about 94 MB to the installed size. | Larger download for the future Windows build. | Trim unused fonts in Phase 9. |
+| R8 | ~~The PDF library adds about 94 MB to the installed size.~~ Closed 2026-11-26 (D-060): only the three font families the reports use ship. | — | — |
 | R9 | The demo data shows a few products sold below cost and a very large "than yesterday" percentage. | Demo only. | None. |
 | R10 | Role names typed by the owner are shown as typed in every language. | A custom role is not translated. | By design. |
-| R11 | No reports yet for purchases, expenses, day book, cash register, or the H1 / prescription registers. | — | With their modules (Phases 4, 6, 7). |
+| R11 | ~~No reports yet for purchases, expenses, day book, cash register, or the H1 / prescription registers.~~ Closed 2026-11-26: each came with its module. | — | — |
 
 ## To confirm with the Drug Inspector / Maharashtra FDA (shop owner)
 
@@ -135,7 +135,7 @@ Updated 2026-11-11 (Phases 1–2, the core of Phase 3, and the owner-requested r
 | V9 | Five wrong passwords lock that username on that PC for a minute. | Someone at the counter can briefly lock the owner out. | Accepted for now. |
 | V10 | Any signed-in user can download the product list (without cost). | A cashier can export the catalogue. | Owner to decide whether to restrict. |
 | V11 | Existing sign-in tests reuse the test session, so their "after sign out" checks prove little. | The tester's own sign-out test does prove it. | Rewrite the older checks the same way. |
-| V5 | Stock and customer row locks are not exercised by tests (SQLite, which the tests use, does not lock rows). | Lock behaviour is unproven until the MySQL run. | Covered by the pending MySQL run (P1). |
+| V5 | ~~Stock and customer row locks are not exercised by tests.~~ The suite runs on MariaDB too (P1, 2026-11-19), where `lockForUpdate` is real; no lock problem was found. | — | Closed. |
 
 ## Frontend review of 2026-11-12 — left open on purpose
 
@@ -189,7 +189,7 @@ the demo script's "Enter twice" step.
 | W1 | The registers are printed reports over the bill lines; whether they replace the bound H1 register and the prescription register is for the Drug Inspector to confirm (see the CONFIRM list). The Schedule X statement (P5) is not built. | Until confirmed, keep the paper registers too. | Owner: ask the Drug Inspector; then build the X statement if Schedule X stock is ever held. |
 | W2 | A prescription photo is attached from the bill page (several pages or a PDF) since 2026-12-09 (D-078); it is kept with the backup. The paper prescription remains the legal record. | — | Closed. |
 | W3 | The "same composition" list is a name-based search, not a verified composition list. | Informational only; nothing is suggested at the counter. | Needs verified composition data (MEDICAL_DOMAIN_GUIDE §6). |
-| W4 | Doctor search on the prescription step starts after two letters and shows 15 names; there is no doctor management screen (doctors are added from the prescription step and edited through the API). | Fine for one shop's few doctors. | A small Doctors screen under Settings when asked. |
+| W4 | ~~No doctor management screen.~~ Closed: Settings → Doctors. Doctor search on the prescription step still starts after two letters and shows 15 names. | Fine for one shop's few doctors. | — |
 
 ## Udhar corrections (2026-11-26)
 
@@ -214,8 +214,8 @@ the demo script's "Enter twice" step.
 | # | Issue | Impact | Action |
 |---|---|---|---|
 | H1 | The friend's cPanel account has no Terminal/SSH, so setup and updates run from the cron line (`app:ready`, D-064) up to a minute after the files are in place. There is no web page that shows the result; `storage/logs/app-ready.log` is read through File Manager. | A wrong `.env` line is found a minute later in a log file, not on screen. | A small status page or a setup screen for the first run if hosting is sold to more shops. |
-| H2 | `backup:restore` needs a terminal; without one a server backup is restored by downloading it and restoring into the desktop build. | Server restores are a developer task until the restore screen exists. | The restore screen (plan). |
-| H3 | AutoSSL had not issued for `aushvan.naturepestservices.com` at the first look (self-signed shown). Sign-in refuses plain http by design (secure cookie), so nothing can be tested on the host until it issues. | Blocks the hosted demo. | Owner runs AutoSSL / checks the DNS record of the subdomain (HOSTING_CPANEL.md step 2). |
+| H2 | ~~`backup:restore` needs a terminal.~~ Closed 2026-12-09 (D-073): the owner restores from Settings → Backup. | — | — |
+| H3 | ~~AutoSSL had not issued for the cPanel subdomain.~~ Superseded 2026-12-06: AUSHVAN runs at https://aushvan.trimoragroup.com on its own server with a valid certificate. | — | — |
 | H4 | The desktop launcher has two modes (D-068) and no sync between them: a PC that billed in local mode (SQLite) and is then switched to connected mode keeps its old bills only in the local file; nothing moves them to the server. | A shop that changes mode mid-way sees two histories. | Switch mode only after a verified backup of the local data (Settings → Backup); a one-way upload tool is a later task. |
 | M1 | ~~Android app: file downloads opened as plain links carried no bearer token (401).~~ Closed 2026-12-09: every download link (`DownloadLink`) inside the app fetches the file with the token, writes it to the app's cache folder and opens Android's share sheet (save to Files, WhatsApp, Drive). Still open: debug-signed APK (versionCode 3 / 1.2), not a Play Store release; the share sheet path is untested on a real phone until the owner installs this build. | Exports work in the app once the owner installs the new APK. | Release keystore before publishing; owner's phone test of a report PDF and a backup download. |
 | M2 | Android app has no offline mode: without internet every screen shows "No connection" and nothing is queued. The cart on the sale screen is kept until the connection returns (existing behaviour). | A phone off the network cannot bill. | Decided (D-070); offline sync is out of scope. |

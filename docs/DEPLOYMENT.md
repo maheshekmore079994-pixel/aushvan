@@ -1,0 +1,69 @@
+# Installation and deployment
+
+The same code runs in four shapes. Pick one per shop; the data never moves between shapes by itself (KNOWN_ISSUES H4).
+
+| Shape | When | Guide |
+|---|---|---|
+| **A. Own Linux server (live)** | Several shops or phones must reach the shop from anywhere; https | This page, "Shape A" |
+| **B. cPanel shared hosting** | A hosting account without a terminal | `HOSTING_CPANEL.md` |
+| **C. Windows PC in the shop (local build)** | No internet dependence; one PC, phones on the same Wi-Fi only in connected mode | `HOW_TO_RUN.md` §8, `OFFLINE_WINDOWS_STRATEGY.md` |
+| **D. Android app** | Billing from a phone against shape A or B | `mobile/`, `OFFLINE_WINDOWS_STRATEGY.md` (mobile row) |
+
+Development machine setup: `HOW_TO_RUN.md` §4. Checks before any release: `HOW_TO_RUN.md` §5 (all four must pass,
+plus the MariaDB run).
+
+## Shape A — own Linux server (what runs at https://aushvan.trimoragroup.com)
+
+Built from the **trimora-infra** repository (`github.com/maheshekmore079994-pixel/trimora-infra`): bash scripts and
+config templates that turn one Ubuntu 24.04 VM into a host for several Laravel apps. `apps/aushvan.conf` there points
+at this repository. Cost rule: ₹0 — no paid managed services.
+
+Steps (details and the exact commands live in the infra repo's README):
+
+1. **Server:** Ubuntu 24.04, nginx, PHP 8.4-FPM with `pdo_mysql pdo_sqlite mbstring intl bcmath gd zip fileinfo sodium`,
+   MySQL 8 / MariaDB 10.6+, Node 20+ only for the build, certbot or Cloudflare for https.
+2. **Database:** one database and one user **with rights on that database only** (no `SUPER`, no `FILE`); put the
+   credentials in `.env` on the server, never in the repository.
+3. **Deploy** (the infra `deploy` script does this): `git pull`, `composer install --no-dev --optimize-autoloader`,
+   `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize` (config, routes, views cached).
+4. **`.env` on the server:** `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true`,
+   `SANCTUM_STATEFUL_DOMAINS` = the site's host; mail off unless configured; `BACKUP_LOCAL_DIR` to a folder outside
+   the web root.
+5. **Cron:** `* * * * * php /path/to/artisan schedule:run` — nightly verified backup at 21:30, expiry classification,
+   cleanup. Hosting without a terminal also runs `php artisan app:ready` from cron (see `HOSTING_CPANEL.md`).
+6. **Uploads and backups** live under `storage/app/private` and the backup folder; both are outside the web root and
+   both go into every backup archive. Copy the backup folder off the server regularly (Settings → Backup can download).
+7. **Updating:** run the deploy script again. Migrations are additive; `app:ready` tells the screens to reload.
+   Restore: Settings → Backup → Restore (owner) or `php artisan backup:restore <file>`.
+8. **After deploy, check:** `/api/v1/app/status` answers; sign in; one test bill on the demo shop or a cancelled test
+   bill on the real one; Settings → Backup shows "Verified" after **Back up now**.
+
+## Shape B — cPanel
+
+Everything is in `HOSTING_CPANEL.md`: the zip from `build/hosting/make-hosting.ps1`, a subdomain with AutoSSL, one
+database, one cron line that runs `app:ready` and `schedule:run`. Backups download from Settings → Backup.
+
+## Shape C — Windows PC
+
+`build/windows/make-desktop.ps1` makes the package (`HOW_TO_RUN.md` §8). On the shop PC: unzip, run `AUSHVAN.exe`.
+Data in `%LOCALAPPDATA%\AUSHVAN\data`, backups to a USB stick from Settings → Backup (automatic once a day when the
+stick is in). Connected mode (D-068) points the same launcher at a shape A/B server instead. Still pending: the
+owner's test on a clean PC and the Inno installer (KNOWN_ISSUES D1, D2); the program is unsigned (D6).
+
+## Shape D — Android
+
+`npm run mobile:apk` builds a debug APK against the server compiled in by `AUSHVAN_SERVER` (`vite.mobile.config.ts`).
+Install over the old one; sign in; the token is kept in secure storage. Release signing and a store listing need the
+owner's keystore and icon (IMPLEMENTATION_PLAN "Next task").
+
+## Go-live checklist (any shape)
+
+- [ ] All four checks green (`HOW_TO_RUN.md` §5) and the MariaDB run for shapes A/B
+- [ ] `APP_DEBUG=false`; the error page shows no stack trace (open a wrong address once)
+- [ ] `composer audit` and `npm audit` clean (2026-12-09: clean except the dev-only `tar` inside `@capacitor/cli`, overridden to 8.x)
+- [ ] Database user limited to the one database
+- [ ] One verified backup taken and **restored once** on a test copy
+- [ ] Shop details, GST mode, licence numbers and bill footer filled on Settings → Shop
+- [ ] Owner password changed from the setup one; one user per person, roles checked
+- [ ] Printer test: a bill, a label sheet and a report PDF on the shop's own printer (still pending, KNOWN_ISSUES B4, R1)
+- [ ] The operator guide (`OPERATOR_GUIDE.md`) read with the staff

@@ -58,5 +58,5 @@ vendor/bin/pint
 Everything about what is being built and why is in [docs/](docs/). Start with
 [PROJECT_VISION.md](docs/PROJECT_VISION.md). Rules for development sessions are in [CLAUDE.md](CLAUDE.md).
 
-Deployment to hosting and the Windows desktop build are documented in later phases
-([OFFLINE_WINDOWS_STRATEGY.md](docs/OFFLINE_WINDOWS_STRATEGY.md)).
+Installing or updating any shape (own server, cPanel, Windows PC, Android) and the go-live checklist:
+[DEPLOYMENT.md](docs/DEPLOYMENT.md). What the counter staff need to know: [OPERATOR_GUIDE.md](docs/OPERATOR_GUIDE.md).

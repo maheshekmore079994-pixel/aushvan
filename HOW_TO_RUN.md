@@ -145,11 +145,12 @@ Windows shows an "unknown publisher" warning for the unsigned program — "More 
 
 ## 9. What NOT to promise in a demo
 
-The Windows installer and the mobile app are **not built yet**. Day closing (Sales → Day Closing) and
-expenses (Reports → Expenses) are built. Hosting on a cPanel account: `docs/HOSTING_CPANEL.md` (one zip from
-`build\hosting\make-hosting.ps1`, a subdomain with https, one database, one cron line). Purchases and
-suppliers are built (Purchase → Purchases / Suppliers; a purchase is a draft until "Confirm & add to stock"). Backup is built (section 10); restore is a command, not a screen. The software has not run on a real printer or on a real phone with real packs. GST reports are
-for information; GST filing and e-invoicing are not implemented. See `docs/IMPLEMENTATION_PLAN.md`.
+The Windows **installer** (Setup.exe) is not built — there is a zip (section 8); the Android app is a **debug APK**,
+not a Play Store app, and has no offline mode. Day closing, expenses, purchases, suppliers, backup **and restore**
+(Settings → Backup, owner) are built. Hosting: the live server (`docs/DEPLOYMENT.md`) or a cPanel account
+(`docs/HOSTING_CPANEL.md`). The software has not run on a real printer or on a real phone with real packs. GST
+reports are for information; GST filing and e-invoicing are not implemented. Nothing works without a connection
+to the server except the Windows local build. See `docs/IMPLEMENTATION_PLAN.md` and `docs/KNOWN_ISSUES.md`.
 
 ## 10. Backup and restore
 
@@ -163,7 +164,12 @@ encrypted**: keep the stick with the cash, not in the drawer under the counter.
 **Hosted server:** add to cron `* * * * * php /path/to/artisan schedule:run`; a verified backup is then taken daily
 at 21:30 and can be downloaded from Settings → Backup.
 
-**Restoring** (replaces ALL current data with the backup; a safety copy of the current data is taken first):
+**Restoring from the screen (since 2026-12-09):** Settings → Backup → **Restore** on a verified backup (owner only;
+type the owner password and the word RESTORE). A safety copy of the current data is taken first; everyone is signed
+out afterwards. The command below does the same from a terminal and is the way to restore a file that is not on the
+server (download it first, or restore it into the desktop build).
+
+**Restoring by command** (replaces ALL current data with the backup; a safety copy of the current data is taken first):
 
 ```powershell
 # development / hosted, from the project folder, while nobody is billing

@@ -229,16 +229,16 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [~] Reports with print and export — sales, stock, GST and udhar reports are built (see above). Purchases,
       expenses, day book, cash register and the medical registers come with their modules.
 - [x] Dashboard — sales, udhar, low stock, expiry, purchases drafts, expenses today, supplier dues, day state, licence reminder
-- [ ] Tests: Scenario 12; report totals reconcile with ledgers
+- [x] Tests: Scenario 12 (`DayClosingTest`, `DayClosingRobustnessTest`); report totals reconcile with the bills, stock and udhar records (`ReportsTest`)
 
 ## Phase 8 — Production readiness
 
 - [~] Backup, verification, restore (both databases) — built 2026-11-26 (D-059): archive + verifier + restorer, Settings → Backup, USB folder, automatic daily copy, `backup:run` / `backup:restore`; restore screen 2026-12-09 (D-073: owner password + typed RESTORE, safety copy first, everyone signed out); **pending:** encryption (D8), recovery rehearsal on the desktop build with the owner
-- [ ] Security review (see `SECURITY_AND_BACKUP.md` checklist)
+- [~] Security review — developer pass 2026-12-09 (`SECURITY_AND_BACKUP.md` "Security review of 2026-12-09"): `RouteSecurityTest` guards every route, audits clean after updating Laravel 13.46 / Symfony / `tar`; left for the owner: confirm the database grants on the live server, re-check the error page after each deploy
 - [ ] Performance pass on a low-end PC with 5,000 products / 50,000 bills
 - [ ] Playwright end-to-end run of all 15 scenarios
-- [ ] Marathi translation complete; operator quick guide
-- [ ] Installation and deployment documentation; pilot in the shop
+- [~] Marathi translation complete; operator quick guide — `docs/OPERATOR_GUIDE.md` written 2026-12-09 (English; Marathi version by a Marathi speaker, KNOWN_ISSUES P3); every screen string exists in all three languages (tests), the wording review is pending
+- [~] Installation and deployment documentation — `docs/DEPLOYMENT.md` 2026-12-09 (four shapes, go-live checklist); pilot in the shop pending (the live server runs the owner's shop since 2026-12-06)
 
 ## Phase 9 — Windows and offline
 
