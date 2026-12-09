@@ -1288,7 +1288,19 @@
         "confirm_button": "Confirm",
         "gst": "GST",
         "totals": "Totals",
-        "subtotal": "Subtotal"
+        "subtotal": "Subtotal",
+        "suggest": "What to order",
+        "suggest_intro": "Products out of stock or at their minimum, grouped by the supplier they were last bought from. Change the quantities, then start a purchase per supplier.",
+        "suggest_none": "Nothing is low on stock.",
+        "suggest_none_help": "Set a minimum stock on products you must never run out of; they appear here when they get low.",
+        "no_supplier": "Not bought through a purchase yet",
+        "no_supplier_help": "Pick the supplier on the purchase form.",
+        "stock_line": "In stock {{stock}} · minimum {{min}}",
+        "last_rate": "Last {{rate}} / {{unit}} on {{date}}",
+        "order_qty": "Order",
+        "start_draft": "Start purchase",
+        "draft_started_one": "{{count}} item put on a new purchase.",
+        "draft_started_other": "{{count}} items put on a new purchase."
     },
     "day": {
         "title": "Day Closing",

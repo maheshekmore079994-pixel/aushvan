@@ -21,6 +21,7 @@ import { PurchaseFormPage } from '@/features/purchases/PurchaseFormPage';
 import { PurchasePage } from '@/features/purchases/PurchasePage';
 import { DebitNotePage, PurchaseReturnPage } from '@/features/purchases/PurchaseReturnPage';
 import { PurchasesPage } from '@/features/purchases/PurchasesPage';
+import { PurchaseSuggestionsPage } from '@/features/purchases/PurchaseSuggestionsPage';
 import { SupplierPage } from '@/features/purchases/SupplierPage';
 import { SuppliersPage } from '@/features/purchases/SuppliersPage';
 import { ReportPage, ReportsPage } from '@/features/reports/ReportsPages';
@@ -184,6 +185,14 @@ export function App() {
                         element={
                             <Guard permission="purchases.manage">
                                 <PurchaseFormPage />
+                            </Guard>
+                        }
+                    />
+                    <Route
+                        path="purchases/suggest"
+                        element={
+                            <Guard permission="purchases.manage">
+                                <PurchaseSuggestionsPage />
                             </Guard>
                         }
                     />

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\CancelPurchase;
 use App\Actions\ConfirmPurchase;
+use App\Domain\Catalog\ProductQuery;
 use App\Domain\Purchases\PurchasePricer;
 use App\Domain\Shared\Audit;
 use App\Domain\Shared\ShopClock;
@@ -69,6 +70,62 @@ class PurchaseController extends Controller
         $supplier = isset($data['supplier_id']) ? Supplier::where('store_id', $request->user()->store_id)->find($data['supplier_id']) : null;
 
         return response()->json($this->pricer->price($request->user()->store, $supplier, $data['lines'], (int) ($data['other_charges_paise'] ?? 0)));
+    }
+
+    /**
+     * What to order (F9): active products out of stock or at/below their minimum, grouped by the supplier they
+     * were last bought from, with that purchase's rate. A suggested quantity brings the stock to twice the
+     * minimum (at least one pack). Products never bought are listed without a supplier.
+     */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $storeId = $request->user()->store_id;
+        $products = collect();
+        foreach (['out', 'low'] as $level) {
+            $query = ProductQuery::withStock(ProductQuery::forStore($storeId))->where('is_active', true)->with('units.unit');
+            $products = $products->concat(ProductQuery::whereStockLevel($query, $level)->orderBy('name')->limit(300)->get());
+        }
+
+        $last = PurchaseItem::query()
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->where('purchases.store_id', $storeId)->where('purchases.status', Purchase::CONFIRMED)
+            ->whereIn('purchase_items.product_id', $products->pluck('id'))
+            ->orderByDesc('purchases.received_date')->orderByDesc('purchase_items.id')
+            ->get(['purchase_items.product_id', 'purchase_items.rate_paise', 'purchase_items.unit_code', 'purchase_items.unit_factor', 'purchases.supplier_id', 'purchases.received_date'])
+            ->unique('product_id')->keyBy('product_id');
+        $suppliers = Supplier::where('store_id', $storeId)->whereIn('id', $last->pluck('supplier_id')->unique())->where('is_active', true)->get(['id', 'name'])->keyBy('id');
+
+        $groups = [];
+        foreach ($products as $product) {
+            $pack = $product->pricingUnit()->factor_to_base;
+            $stock = (int) $product->stock_qty;
+            $target = max($product->min_stock_qty * 2, $pack);
+            $bought = $last[$product->id] ?? null;
+            $supplier = $bought && isset($suppliers[$bought->supplier_id]) ? $suppliers[$bought->supplier_id] : null;
+            // The last rate per pricing unit, whatever unit the supplier billed in.
+            $ratePerPack = $bought ? (int) round($bought->rate_paise / max(1, (int) $bought->unit_factor) * $pack) : null;
+            $groups[$supplier?->id ?? 0] ??= ['supplier' => $supplier ? ['id' => $supplier->id, 'name' => $supplier->name] : null, 'lines' => []];
+            $groups[$supplier?->id ?? 0]['lines'][] = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'type' => $product->type,
+                'stock_qty' => $stock,
+                'min_stock_qty' => $product->min_stock_qty,
+                'pack_size' => $pack,
+                'base_unit' => $product->baseUnit()->unit->code,
+                'pricing_unit' => $product->pricingUnit()->unit->code,
+                'mrp_paise' => $product->mrp_paise,
+                'tracks_batch' => $product->tracks_batch,
+                'tracks_expiry' => $product->tracks_expiry,
+                'suggested_qty' => (int) ceil(max($target - $stock, $pack) / $pack),
+                'last_rate_paise' => $ratePerPack,
+                'last_purchased_on' => $bought?->received_date,
+            ];
+        }
+        // Named suppliers first, alphabetical; products never bought at the end.
+        $ordered = collect($groups)->sortBy(fn ($g) => $g['supplier'] ? '0'.$g['supplier']['name'] : '1')->values();
+
+        return response()->json(['groups' => $ordered, 'count' => $products->count()]);
     }
 
     public function store(Request $request): JsonResponse

@@ -4,15 +4,16 @@ import { ArrowLeft, PackagePlus, Save, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ScanButton, type ScanResult } from '@/components/CameraScanner';
 import { Alert, Button, Card, Modal, SelectField, Spinner, TextField } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useProduct, useProducts, useUnitLabel, type ProductRow } from '@/features/products/api';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/features/sales/api';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney, parseRupees } from '@/lib/money';
-import { linePayload, purchaseKeys, usePurchase, usePurchasePreview, useSuppliers, type DraftLine, type Purchase, type PurchasePreview } from './api';
+import { linePayload, PURCHASE_DRAFT_KEY, purchaseKeys, usePurchase, usePurchasePreview, useSupplierNames, type DraftLine, type Purchase, type PurchasePreview } from './api';
 
-const DRAFT_KEY = 'rmgsms.purchase_draft';
+const DRAFT_KEY = PURCHASE_DRAFT_KEY;
 
 type Header = { supplier_id: number | null; supplier_invoice_no: string; invoice_date: string; received_date: string; due_date: string; other_charges: string; invoice_total: string; notes: string };
 
@@ -120,7 +121,7 @@ function Editor({ existing }: { existing?: Purchase }) {
     const [payMethod, setPayMethod] = useState<PaymentMethod>('cash');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-    const suppliers = useSuppliers('', false);
+    const suppliers = useSupplierNames();
     const results = useProducts({ search, type: '', stock: '', page: 1 }, search.trim().length >= 2);
     const otherChargesPaise = parseRupees(header.other_charges) ?? 0;
     const preview = usePurchasePreview(header.supplier_id, lines, otherChargesPaise);
@@ -147,6 +148,20 @@ function Editor({ existing }: { existing?: Purchase }) {
             /* storage unavailable: nothing to keep */
         }
     }, [header, lines, existing]);
+
+    /** A barcode read by the camera adds its product as a new line (the invoice usually lists the pack). */
+    async function onCameraCode(code: string, stillOpen: () => boolean): Promise<ScanResult | void> {
+        try {
+            const found = await api<{ data: ProductRow[]; matched_barcode: boolean }>(`/products?search=${encodeURIComponent(code)}`);
+            if (!stillOpen()) return;
+            const product = found.matched_barcode ? found.data[0] : undefined;
+            if (!product) return { ok: false, text: t('scan.unknown', { code }) };
+            addProduct(product);
+            return { ok: true, text: t('scan.added', { name: product.name, qty: lines.filter((l) => l.product_id === product.id).length + 1 }) };
+        } catch {
+            return stillOpen() ? { ok: false, text: t('app.no_connection') } : undefined;
+        }
+    }
 
     const setH = (key: keyof Header) => (value: string) => setHeader((h) => ({ ...h, [key]: value }));
     const update = (key: string, patch: Partial<DraftLine>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -329,9 +344,10 @@ function Editor({ existing }: { existing?: Purchase }) {
                         }}
                         aria-label={t('purchases.add_line')}
                         placeholder={t('purchases.add_line')}
-                        className="block min-h-12 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-base"
+                        className="block min-h-12 w-full rounded-lg border border-line bg-white pl-10 pr-14 text-base"
                         autoFocus={lines.length === 0}
                     />
+                    <ScanButton onCode={onCameraCode} className="absolute right-1 top-1 size-10" />
                     {search.trim().length >= 2 && (
                         <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-white shadow-lg" role="listbox">
                             {results.isPending && <li className="px-3 py-2 text-ink-soft">{t('common.loading')}</li>}

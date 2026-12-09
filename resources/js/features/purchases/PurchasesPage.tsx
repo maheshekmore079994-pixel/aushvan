@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Plus, Undo2 } from 'lucide-react';
+import { ClipboardList, Plus, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -25,6 +25,11 @@ export function PurchasesPage() {
     return (
         <div className="flex flex-col gap-4">
             <PageHeader title={t('nav.purchases')}>
+                <Link to="/purchases/suggest" className="inline-flex">
+                    <Button variant="secondary" icon={<ClipboardList className="size-5" aria-hidden />}>
+                        {t('purchases.suggest')}
+                    </Button>
+                </Link>
                 <Link to="/purchase-returns/new" className="inline-flex">
                     <Button variant="secondary" icon={<Undo2 className="size-5" aria-hidden />}>
                         {t('purchases.return')}

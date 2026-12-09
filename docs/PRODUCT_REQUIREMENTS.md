@@ -93,7 +93,7 @@ Detailed step-by-step behaviour is in `BUSINESS_WORKFLOWS.md`; screens in `UI_UX
 | F6 | Purchase return (debit note) from sellable or not-for-sale stock — **built** | MVP |
 | F7 | Cancel a confirmed purchase only if none of its stock has moved; otherwise use return — **built** | MVP |
 | F8 | Invoice photo/scan attachment | V1 |
-| F9 | Low-stock purchase suggestion list | V1 |
+| F9 | Low-stock purchase suggestion list | V1 — **built** 2026-12-09 (Purchases → What to order) |
 
 ## G. Inventory (Phase 2, completed through Phases 4 and 6)
 

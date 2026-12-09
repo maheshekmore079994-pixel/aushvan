@@ -326,3 +326,39 @@ describe('return to supplier', () => {
         expect(screen.getByText('₹172.00')).toBeInTheDocument();
     });
 });
+
+describe('what to order', () => {
+    it('lists low stock by last supplier and starts a purchase draft with the chosen quantities', async () => {
+        const group = {
+            supplier: { id: 3, name: 'Mahalaxmi Pharma' },
+            lines: [{ id: 1, name: 'Crocin 500 Tablet', type: 'medical', stock_qty: 30, min_stock_qty: 50, pack_size: 10, base_unit: 'TAB', pricing_unit: 'STRIP', mrp_paise: 3000, tracks_batch: true, tracks_expiry: true, suggested_qty: 7, last_rate_paise: 2100, last_purchased_on: '2026-11-26' }],
+        };
+        const orphan = {
+            supplier: null,
+            lines: [{ id: 2, name: 'Dolo 650', type: 'medical', stock_qty: 0, min_stock_qty: 0, pack_size: 15, base_unit: 'TAB', pricing_unit: 'STRIP', mrp_paise: 3500, tracks_batch: true, tracks_expiry: true, suggested_qty: 1, last_rate_paise: null, last_purchased_on: null }],
+        };
+        mockServer({ ...base(), 'GET /purchases/suggestions': ok({ groups: [group, orphan], count: 2 }) });
+        const user = userEvent.setup();
+        renderApp('/purchases/suggest');
+
+        expect(await screen.findByRole('heading', { name: 'Mahalaxmi Pharma' })).toBeInTheDocument();
+        expect(screen.getByText('In stock 3 strips · minimum 5 strips · Last ₹21.00 / strip on 26 Nov 2026')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Not bought through a purchase yet' })).toBeInTheDocument();
+        const qty = screen.getByRole('textbox', { name: 'Order Crocin 500 Tablet' });
+        expect(qty).toHaveValue('7');
+        await user.clear(qty);
+        await user.type(qty, '5');
+        await user.click(screen.getByRole('button', { name: 'Start purchase Mahalaxmi Pharma' }));
+
+        expect(await screen.findByText('1 item put on a new purchase.')).toBeInTheDocument();
+        const draft = JSON.parse(localStorage.getItem('rmgsms.purchase_draft') ?? '{}');
+        expect(draft.header.supplier_id).toBe(3);
+        expect(draft.lines).toHaveLength(1);
+        expect(draft.lines[0]).toMatchObject({ product_id: 1, unit: 'pack', qty: '5', rate: '21', mrp: '30', tracks_batch: true });
+        // The purchase form opens with the supplier and the line already in place.
+        await screen.findByRole('option', { name: 'Mahalaxmi Pharma' });
+        expect(screen.getByLabelText('Supplier')).toHaveValue('3');
+        expect(screen.getByText('Crocin 500 Tablet')).toBeInTheDocument();
+        expect(screen.getByLabelText('Qty')).toHaveValue('5');
+    });
+});

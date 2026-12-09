@@ -11,7 +11,7 @@ import { PAYMENT_METHODS, type PaymentMethod } from '@/features/sales/api';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { formatExpiry, formatQty } from '@/lib/qty';
-import { purchaseKeys, useDebitNote, useLots, useSuppliers, type Lot } from './api';
+import { purchaseKeys, useDebitNote, useLots, useSupplierNames, type Lot } from './api';
 
 type ChosenLine = { lot: Lot; bucket: 'sellable' | 'unsellable'; qty: string };
 
@@ -34,7 +34,7 @@ export function PurchaseReturnPage() {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
     const [unsure, setUnsure] = useState(false);
-    const suppliers = useSuppliers('', false);
+    const suppliers = useSupplierNames();
     const lots = useLots(search, supplierId, expiredOnly);
 
     const add = (lot: Lot) => {

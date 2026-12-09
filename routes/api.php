@@ -142,6 +142,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('can:'.Permission::PURCHASES_MANAGE)->group(function () {
             Route::post('suppliers/{supplier}/payments', [SupplierController::class, 'pay'])->middleware('idempotent:required');
             Route::get('purchases', [PurchaseController::class, 'index']);
+            Route::get('purchases/suggestions', [PurchaseController::class, 'suggestions']);
             Route::post('purchases/preview', [PurchaseController::class, 'preview']);
             Route::post('purchases', [PurchaseController::class, 'store'])->middleware('idempotent');
             Route::get('purchases/{purchase}', [PurchaseController::class, 'show']);

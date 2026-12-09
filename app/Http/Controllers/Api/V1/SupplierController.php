@@ -26,6 +26,7 @@ class SupplierController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'owing' => ['nullable', 'boolean'],
+            'all' => ['nullable', 'boolean'], // pickers: every active supplier on one page (up to 500)
         ]);
         $storeId = $request->user()->store_id;
         $query = Supplier::where('store_id', $storeId)->where('is_active', true);
@@ -38,7 +39,7 @@ class SupplierController extends Controller
         } else {
             $query->orderBy('name');
         }
-        $page = $query->paginate(25);
+        $page = $query->paginate(empty($filters['all']) ? 25 : 500);
 
         return response()->json([
             'data' => collect($page->items())->map(fn (Supplier $s) => $this->present($s)),

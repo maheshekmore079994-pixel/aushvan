@@ -203,7 +203,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [x] Supplier ledger and payments — on account or against one purchase; dashboard card and reports (purchases, purchases by item, supplier dues)
 - [x] Purchase returns; purchase cancellation — debit notes from any bucket; cancel only while stock is untouched
 - [x] Tests: Scenarios 6, 8, 11 — `PurchasesTest` (18) and `PurchaseRobustnessTest` (24); frontend `purchases.test.tsx`
-- [ ] Not built: invoice photo attachment (F8), low-stock purchase suggestion list (F9), barcode scanning on the purchase screen, supplier picker beyond the first 25 suppliers (KNOWN_ISSUES Q1–Q4)
+- [x] Camera scan on the purchase screen, every supplier in the pickers (Q1, Q3) and the low-stock "What to order" list (F9) — 2026-12-09, `PurchaseSuggestionsTest`. Not built: invoice photo attachment (F8).
 
 ## Phase 5 — Customers and udhar
 

@@ -273,3 +273,32 @@ export const useLots = (search: string, supplierId: number | null, expiredOnly: 
     });
 
 export const useDebitNote = (id: number) => useQuery({ queryKey: ['purchases', 'return', id], queryFn: () => api<DebitNote>(`/purchase-returns/${id}`) });
+
+// ----- What to order (F9) -----
+
+export type SuggestedLine = {
+    id: number;
+    name: string;
+    type: 'medical' | 'general';
+    stock_qty: number;
+    min_stock_qty: number;
+    pack_size: number;
+    base_unit: string;
+    pricing_unit: string;
+    mrp_paise: number;
+    tracks_batch: boolean;
+    tracks_expiry: boolean;
+    suggested_qty: number;
+    last_rate_paise: number | null;
+    last_purchased_on: string | null;
+};
+export type SuggestionGroup = { supplier: { id: number; name: string } | null; lines: SuggestedLine[] };
+
+export const useSuggestions = () => useQuery({ queryKey: ['purchases', 'suggestions'], queryFn: () => api<{ groups: SuggestionGroup[]; count: number }>('/purchases/suggestions') });
+
+/** Where the purchase form keeps an unsaved draft; the suggestions screen writes one there to start from. */
+export const PURCHASE_DRAFT_KEY = 'rmgsms.purchase_draft';
+
+/** Every active supplier for a picker (up to 500), not a page of 25. */
+export const useSupplierNames = () =>
+    useQuery({ queryKey: ['suppliers', 'names'], queryFn: () => api<Paged<Supplier>>('/suppliers?all=1'), staleTime: 60_000 });
