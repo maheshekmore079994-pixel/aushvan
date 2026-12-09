@@ -40,11 +40,20 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   (KNOWN_ISSUES M1 closed): every file link goes through `components/DownloadLink.tsx`; inside the app it fetches
   with the bearer token, writes to the cache folder (`@capacitor/filesystem`) and opens the share sheet
   (`@capacitor/share`); in the browser it stays a plain link. APK versionCode 3 / 1.2.
-- **Next task:** owner installs the versionCode 3 APK (`mobile/android/app/build/outputs/apk/debug/app-debug.apk`)
-  over the old one and tries sign-in, a sale with camera scanning, a report PDF through the share sheet and sign-out
-  on the live server; fix what that shows. Then a release keystore and app icon (needs the owner's logo and a
-  password kept outside the repo); then the owner's test of the connected Windows package on a shop PC; then the
-  v1.1 items below (Playwright run, performance pass; product photos, batch labels and WhatsApp sharing were built 2026-12-09).
+- **2026-12-09 (later — V1 catalogue and operations items):** Stock count screen (D-076, `StockCountTest`), bulk
+  price update with batch repricing (D-077, `BulkPricesTest`), batch number / expiry / MRP on labels (R2), WhatsApp
+  sharing (D-075), purchase "What to order" and camera scan (F9, Q1, Q3), product photos, invoice scans and prescription
+  photos on one `attachments` table with signed links (D-078, `AttachmentsTest`). Security review pass:
+  `RouteSecurityTest` (every route guarded), Laravel 13.46 + Symfony + `tar` updates, audits clean;
+  `docs/DEPLOYMENT.md` and `docs/OPERATOR_GUIDE.md` written; KNOWN_ISSUES stale rows struck through. Checks:
+  388 backend, 126 frontend, typecheck, pint. KNOWN_ISSUES S8, R5, W2, V2 (common case), S2, B1–B3, B7, B10, B12,
+  R8, R11, H2, H3, W4 closed. The APK was **not** rebuilt after these changes (same bundle rules; rebuild before the owner's phone test).
+- **Next task:** rebuild the APK (`npm run mobile:apk`, versionCode 4) so the phone gets photos, stock count and the
+  rest; the owner installs it and tries sign-in, a sale with camera scanning, a product photo from the phone camera, a
+  report PDF through the share sheet and sign-out on the live server; deploy the same commit to the live server
+  (DEPLOYMENT.md shape A; run the migration for `attachments`) and confirm the database grants there. Then a release
+  keystore and app icon (owner's logo and a password kept outside the repo); the owner's test of the connected Windows
+  package; Marathi wording review (P3); Playwright run and performance pass (Phase 8).
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
   on bills), POS extras (hold/resume, discount limits), restore screen; then the hosted deployment (subdomain on

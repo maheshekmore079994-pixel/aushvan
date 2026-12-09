@@ -163,7 +163,7 @@ class ProductController extends Controller
     {
         $showCost = $request->user()->can(Permission::STOCK_VIEW_COST);
         $query = ProductQuery::withStock(ProductQuery::forStore($request->user()->store_id))
-            ->with(self::WITH + [3 => 'taxRate', 4 => 'barcodes'])
+            ->with([...self::WITH, 'taxRate', 'barcodes'])
             ->orderBy('name');
 
         return response()->streamDownload(function () use ($query) {
