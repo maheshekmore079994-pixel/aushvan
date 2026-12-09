@@ -25,7 +25,7 @@ use App\Models\Store;
 final class SalePricer
 {
     /**
-     * @param  list<array{product_id: int, unit?: string, qty: int, batch_id?: int|null, discount_percent?: string|float|int|null}>  $cart
+     * @param  list<array{product_id: int, unit?: string, qty: int, batch_id?: int|null, discount_percent?: string|float|int|null, price_paise?: int|null}>  $cart
      * @return array{lines: list<array<string, mixed>>, errors: list<array<string, mixed>>, totals: array<string, int>, doc_kind: string, requires: array{prescription: bool, pharmacist: bool}, batches: array<int, StockBatch>}
      */
     public function price(Store $store, array $cart): array
@@ -117,10 +117,23 @@ final class SalePricer
             $requires['prescription'] = $requires['prescription'] || (bool) $schedule?->requires_prescription;
             $requires['pharmacist'] = $requires['pharmacist'] || (bool) $schedule?->requires_pharmacist;
 
+            // A price typed at the counter (permission checked by the controller) replaces the batch's selling
+            // price for this bill only, and is never more than the MRP printed on the pack.
+            $typedPrice = isset($item['price_paise']) ? (int) $item['price_paise'] : null;
+            if ($typedPrice !== null) {
+                $tooHigh = collect($plan)->first(fn (array $step) => $step[0]->mrp_paise > 0 && $typedPrice > $step[0]->mrp_paise);
+                if ($tooHigh !== null) {
+                    $fail('price_above_mrp', ['mrp_paise' => $tooHigh[0]->mrp_paise]);
+
+                    continue;
+                }
+            }
+
             foreach ($plan as [$batch, $take]) {
                 $left[$batch->id] -= $take;
 
-                $gross = Money::mulDiv($take, $batch->selling_price_paise, $pack->factor_to_base);
+                $packPrice = $typedPrice ?? $batch->selling_price_paise;
+                $gross = Money::mulDiv($take, $packPrice, $pack->factor_to_base);
                 $discount = Money::percentOf($gross, $discountPercent);
                 $net = $gross - $discount;
 
@@ -146,7 +159,7 @@ final class SalePricer
                     'qty' => intdiv($take, $soldFactor),
                     'qty_base' => $take,
                     'mrp_paise' => $batch->mrp_paise,
-                    'pack_price_paise' => $batch->selling_price_paise,
+                    'pack_price_paise' => $packPrice,
                     'pack_factor' => $pack->factor_to_base,
                     'gross_paise' => $gross,
                     'discount_percent' => $discountPercent,

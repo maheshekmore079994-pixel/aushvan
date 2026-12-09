@@ -29,6 +29,7 @@ class SaleController extends Controller
         'lines.*.qty' => ['required', 'integer', 'min:1', 'max:10000000'],
         'lines.*.batch_id' => ['nullable', 'integer'],
         'lines.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        'lines.*.price_paise' => ['nullable', 'integer', 'min:1', 'max:100000000000'], // per pack; needs the price permission
     ];
 
     /** Products for the sale screen: what can be sold now, from which batches, at what price. */
@@ -93,18 +94,35 @@ class SaleController extends Controller
     }
 
     /**
-     * A discount typed on a bill line is allowed only with the discount permission.
-     * (Discount limits per role come with the discount controls; until then it is all or nothing.)
+     * What a user may change on a bill line (B6). A discount up to the shop's limit for everyone who bills;
+     * any discount with the discount permission; a typed price only with the price permission. The pricer
+     * then refuses a price above MRP for everyone.
      *
      * @param  list<array<string, mixed>>  $lines
      */
     private function refuseDiscount(Request $request, array $lines): void
     {
+        $user = $request->user();
+        $limit = self::discountLimit($user);
         foreach ($lines as $line) {
-            if ((float) ($line['discount_percent'] ?? 0) > 0 && ! $request->user()->can(Permission::SALES_DISCOUNT_OVERRIDE)) {
-                throw new BusinessRuleException('discount_not_allowed', 'You are not allowed to give a discount.');
+            $discount = (float) ($line['discount_percent'] ?? 0);
+            if ($discount > $limit) {
+                throw new BusinessRuleException(
+                    $limit > 0 ? 'discount_over_limit' : 'discount_not_allowed',
+                    $limit > 0 ? "You may give a discount of up to {$limit}%." : 'You are not allowed to give a discount.',
+                    ['limit_percent' => $limit],
+                );
+            }
+            if (isset($line['price_paise']) && ! $user->can(Permission::SALES_PRICE_OVERRIDE)) {
+                throw new BusinessRuleException('price_override_not_allowed', 'You are not allowed to change a price.');
             }
         }
+    }
+
+    /** The biggest line discount (percent) this user may give: the shop's setting, or anything with the permission. */
+    public static function discountLimit(User $user): float
+    {
+        return $user->can(Permission::SALES_DISCOUNT_OVERRIDE) ? 100.0 : (float) $user->store->setting('max_discount_percent', 0);
     }
 
     public function store(Request $request, CompleteSale $completeSale): JsonResponse
@@ -192,7 +210,7 @@ class SaleController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function posProduct(Product $product): array
+    public static function posProduct(Product $product): array
     {
         $pack = $product->pricingUnit();
         $schedule = $product->medicine?->schedule;

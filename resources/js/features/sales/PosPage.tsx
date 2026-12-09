@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Minus, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
+import { Minus, PauseCircle, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -9,12 +9,14 @@ import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { productKeys, useUnitLabel } from '@/features/products/api';
 import { TypeBadge } from '@/features/products/badges';
+import { ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { formatExpiry, formatQty } from '@/lib/qty';
 import { useIsNarrow } from '@/lib/screen';
 import { ulid } from '@/lib/ulid';
-import { saleKeys, searchProducts, usePreview, useQuickItems, type CartCustomer, type CartLine, type PosProduct } from './api';
+import { heldKeys, saleKeys, searchProducts, useHeldBills, usePreview, useQuickItems, type CartCustomer, type CartLine, type HeldBillDetail, type PosProduct } from './api';
 import { CustomerPicker } from './CustomerPicker';
+import { HeldBillsDialog, HoldDialog } from './HeldBills';
 import { PayDialog } from './PayDialog';
 
 /**
@@ -77,6 +79,11 @@ export function PosPage() {
     const [highlight, setHighlight] = useState(0);
     const [paying, setPaying] = useState(false);
     const [pickingCustomer, setPickingCustomer] = useState(false);
+    const [holding, setHolding] = useState(false);
+    const [showingHeld, setShowingHeld] = useState(false);
+    const held = useHeldBills();
+    const discountLimit = user.discount_limit_percent ?? 0; // 0 = no discount box; the server checks again
+    const canChangePrice = can('sales.price_override');
     const [unknownCode, setUnknownCode] = useState<string | null>(null); // a scanned number nobody has; offers "Add product"
     const looksLikeBarcode = (text: string) => /^\d{6,}$/.test(text);
     const addProductWith = (code: string) => navigate(`/products/new?barcode=${encodeURIComponent(code)}&then=sale`);
@@ -207,19 +214,42 @@ export function PosPage() {
     const remove = (key: string) => setCart((c) => ({ ...c, lines: c.lines.filter((l) => l.key !== key) }));
     const clear = () => setCart(newCart());
 
+    /** A held bill comes back as a fresh cart (new id) and is priced again like any other. */
+    function resume(detail: HeldBillDetail) {
+        setShowingHeld(false);
+        setCart({
+            id: ulid(),
+            customer: detail.customer,
+            lines: detail.lines.map((l) => ({
+                key: ulid(),
+                product: l.product,
+                unit: l.unit,
+                qty: l.qty,
+                batch_id: l.batch_id,
+                discount: Number(l.discount_percent) > 0 ? String(Number(l.discount_percent)) : '',
+                price: l.price_paise ? (l.price_paise / 100).toFixed(2) : '',
+            })),
+        });
+        void queryClient.invalidateQueries({ queryKey: heldKeys.all });
+    }
+
     const priced = cart.lines.length > 0 ? preview.data : undefined;
     const canPay = cart.lines.length > 0 && priced !== undefined && priced.errors.length === 0 && !preview.isPlaceholderData; // never pay against totals of an older cart
 
-    // F2 search, F4 customer, F9 pay — each is also a visible button.
+    // F2 search, F4 customer, F6 hold, F9 pay — each is also a visible button.
+    const hasLines = cart.lines.length > 0;
     useEffect(() => {
         const onKey = (event: globalThis.KeyboardEvent) => {
-            if (paying || pickingCustomer || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
+            if (paying || pickingCustomer || holding || showingHeld || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
             if (event.key === 'F2') {
                 event.preventDefault();
                 searchBox.current?.focus();
             } else if (event.key === 'F4') {
                 event.preventDefault();
                 setPickingCustomer(true);
+            } else if (event.key === 'F6' && hasLines) {
+                event.preventDefault();
+                setHolding(true);
             } else if (event.key === 'F9' && canPay) {
                 event.preventDefault();
                 setPaying(true);
@@ -227,7 +257,10 @@ export function PosPage() {
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [paying, pickingCustomer, canPay]);
+    }, [paying, pickingCustomer, holding, showingHeld, hasLines, canPay]);
+
+    // A refusal from the pricer (discount over the limit, price above MRP…) is said in words, not as "no connection".
+    const previewRefusal = preview.error instanceof ApiError && preview.error.status === 409 ? preview.error : null;
 
     const lineTotal = (index: number) => priced?.lines.filter((l) => l.index === index).reduce((sum, l) => sum + l.line_total_paise, 0);
     const lineError = (index: number) => priced?.errors.find((e) => e.index === index);
@@ -348,6 +381,39 @@ export function PosPage() {
                                         <Button variant="ghost" aria-label={t('pos.remove', { name: p.name })} onClick={() => remove(line.key)} icon={<Trash2 className="size-5 text-danger" aria-hidden />} />
                                     </div>
 
+                                    {(discountLimit > 0 || canChangePrice) && (
+                                        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                                            {canChangePrice && (
+                                                <label className="flex items-center gap-2">
+                                                    <span className="text-ink-soft">{t('pos.rate')}</span>
+                                                    <input
+                                                        inputMode="decimal"
+                                                        aria-label={`${t('pos.rate')} ${p.name}`}
+                                                        value={line.price ?? ''}
+                                                        placeholder={(p.price_paise / 100).toFixed(2)}
+                                                        onChange={(e) => update(line.key, { price: e.target.value.replace(/[^\d.]/g, '').slice(0, 10) })}
+                                                        className="min-h-9 w-24 rounded-md border border-line px-2 text-right"
+                                                    />
+                                                    <span className="text-ink-soft">/ {unit(p.pricing_unit, 1)}</span>
+                                                </label>
+                                            )}
+                                            {discountLimit > 0 && (
+                                                <label className="flex items-center gap-2">
+                                                    <span className="text-ink-soft">{t('pos.discount_percent')}</span>
+                                                    <input
+                                                        inputMode="decimal"
+                                                        aria-label={`${t('pos.discount_percent')} ${p.name}`}
+                                                        value={line.discount}
+                                                        placeholder="0"
+                                                        onChange={(e) => update(line.key, { discount: e.target.value.replace(/[^\d.]/g, '').slice(0, 5) })}
+                                                        className="min-h-9 w-16 rounded-md border border-line px-2 text-right"
+                                                    />
+                                                    {discountLimit < 100 && <span className="text-ink-soft">{t('pos.discount_max', { limit: discountLimit })}</span>}
+                                                </label>
+                                            )}
+                                        </div>
+                                    )}
+
                                     {p.tracks_batch && p.batches.length > 1 && (
                                         <label className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                                             <span className="text-ink-soft">{t('stock.batch_no')}:</span>
@@ -370,7 +436,9 @@ export function PosPage() {
                                         <p role="alert" className="mt-2 font-semibold text-danger">
                                             {problem.code === 'insufficient_stock'
                                                 ? t('pos.only_left', { qty: `${problem.available ?? 0} ${unit(problem.unit ?? p.pricing_unit)}` })
-                                                : t(`errors.${problem.code}`, { defaultValue: problem.code })}
+                                                : problem.code === 'price_above_mrp' && problem.mrp_paise
+                                                  ? `${t('errors.price_above_mrp')} (${formatMoney(problem.mrp_paise)})`
+                                                  : t(`errors.${problem.code}`, { defaultValue: problem.code })}
                                         </p>
                                     )}
                                 </li>
@@ -444,15 +512,39 @@ export function PosPage() {
                     </p>
                 </div>
 
-                {preview.isError && cart.lines.length > 0 && <Alert>{t('pos.error_network')}</Alert>}
+                {preview.isError && cart.lines.length > 0 && (
+                    <Alert>{previewRefusal ? t(`errors.${previewRefusal.code}`, { ...previewRefusal.payload, defaultValue: previewRefusal.message }) : t('pos.error_network')}</Alert>
+                )}
 
                 <Button variant="success" size="lg" disabled={!canPay} onClick={() => setPaying(true)}>
                     {t('pos.pay')} (F9)
                 </Button>
-                <Button variant="secondary" disabled={cart.lines.length === 0} onClick={clear}>
+                <div className="grid grid-cols-2 gap-2">
+                    <Button variant="secondary" disabled={!hasLines} onClick={() => setHolding(true)} icon={<PauseCircle className="size-5" aria-hidden />}>
+                        {t('pos.hold')} (F6)
+                    </Button>
+                    <Button variant="secondary" onClick={() => setShowingHeld(true)}>
+                        {t('pos.held_bills')} {held.data && held.data.length > 0 ? `(${held.data.length})` : ''}
+                    </Button>
+                </div>
+                <Button variant="secondary" disabled={!hasLines} onClick={clear}>
                     {t('pos.clear')}
                 </Button>
             </aside>
+
+            <HoldDialog
+                open={holding}
+                lines={cart.lines}
+                customer={cart.customer}
+                onClose={() => setHolding(false)}
+                onHeld={() => {
+                    setHolding(false);
+                    setCart(newCart());
+                    void queryClient.invalidateQueries({ queryKey: heldKeys.all });
+                    searchBox.current?.focus();
+                }}
+            />
+            <HeldBillsDialog open={showingHeld} cartBusy={hasLines} onClose={() => setShowingHeld(false)} onResume={resume} />
 
             {/* Phones: the cart can be long, so the total and Pay ride above the bottom bar. */}
             {compact && cart.lines.length > 0 && (

@@ -22,6 +22,7 @@ class Store extends Model
         'bill_footer' => null,
         'counter_prefix' => '',
         'udhar_overdue_days' => 30,
+        'max_discount_percent' => 0, // line discount anyone who bills may give; more needs sales.discount_override
     ];
 
     protected function casts(): array

@@ -722,3 +722,95 @@ describe('unknown barcode on the sale screen', () => {
         expect(screen.queryByRole('button', { name: 'Add product with this barcode' })).not.toBeInTheDocument();
     });
 });
+
+describe('discount, price and hold', () => {
+    const heldRow = { id: 7, label: 'Patil kaka', held_by: 'Asha', held_at: '2026-12-09T05:00:00+00:00', items: 1 };
+
+    it('shows no discount or rate box to a cashier with no allowance', async () => {
+        mockServer({ ...base(), 'GET /held-bills': ok({ data: [] }) });
+        const user = userEvent.setup();
+        renderApp('/sale');
+
+        await user.type(await screen.findByRole('searchbox'), '8900000000011{Enter}');
+        expect(await screen.findByLabelText('Quantity')).toHaveValue('1');
+        expect(screen.queryByLabelText(/^Discount %/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Rate/)).not.toBeInTheDocument();
+    });
+
+    it('sends the typed discount and price with the cart, within the allowance shown', async () => {
+        const calls = mockServer({ ...base(me({ discount_limit_percent: 10, permissions: ['sales.create', 'sales.price_override'] })), 'GET /held-bills': ok({ data: [] }) });
+        const user = userEvent.setup();
+        renderApp('/sale');
+
+        await user.type(await screen.findByRole('searchbox'), '8900000000011{Enter}');
+        await user.type(await screen.findByLabelText('Discount % Crocin 500 Tablet'), '5');
+        expect(screen.getByText('(up to 10%)')).toBeInTheDocument();
+        await user.type(screen.getByLabelText('Rate ₹ Crocin 500 Tablet'), '28.50');
+
+        await waitFor(() => {
+            const last = calls.filter((c) => c.path === '/sales/preview').at(-1);
+            expect(last?.body.lines[0]).toMatchObject({ discount_percent: 5, price_paise: 2850 });
+        });
+    });
+
+    it('says in words when the server refuses the discount', async () => {
+        mockServer({
+            ...base(me({ discount_limit_percent: 10 })),
+            'GET /held-bills': ok({ data: [] }),
+            'POST /sales/preview': (call) =>
+                call.body.lines[0].discount_percent > 10
+                    ? { status: 409, body: { code: 'discount_over_limit', message: 'x', limit_percent: 10 } }
+                    : ok(previewFor(call))(call),
+        });
+        const user = userEvent.setup();
+        renderApp('/sale');
+
+        await user.type(await screen.findByRole('searchbox'), '8900000000011{Enter}');
+        await user.type(await screen.findByLabelText('Discount % Crocin 500 Tablet'), '25');
+
+        expect(await screen.findByText('You may give a discount of up to 10%.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Pay (F9)' })).toBeDisabled();
+    });
+
+    it('puts the bill on hold with a name and brings it back from the held list', async () => {
+        let heldList: (typeof heldRow)[] = [];
+        const calls = mockServer({
+            ...base(),
+            'GET /held-bills': () => ({ status: 200, body: { data: heldList } }),
+            'POST /held-bills': (call) => {
+                heldList = [{ ...heldRow, label: call.body.label }];
+                return { status: 201, body: { id: 7, label: call.body.label } };
+            },
+            'GET /held-bills/7': ok({
+                id: 7, label: 'Patil kaka', customer: null, dropped: ['Old Syrup'],
+                lines: [{ product: crocin, unit: 'base', qty: 3, batch_id: 12, discount_percent: '0', price_paise: null }],
+            }),
+            'DELETE /held-bills/7': () => {
+                heldList = [];
+                return { status: 200, body: {} }; // this fake server cannot send an empty 204 body
+            },
+        });
+        const user = userEvent.setup();
+        renderApp('/sale');
+
+        await user.type(await screen.findByRole('searchbox'), '8900000000011{Enter}');
+        await user.click(screen.getByRole('button', { name: 'Hold (F6)' }));
+        await user.type(await screen.findByLabelText('Customer name or note'), 'Patil kaka');
+        await user.click(screen.getByRole('button', { name: 'Hold' }));
+
+        expect(await screen.findByText('On hold: Patil kaka')).toBeInTheDocument();
+        expect(calls.find((c) => c.method === 'POST' && c.path === '/held-bills')?.body).toMatchObject({ label: 'Patil kaka', lines: [{ product_id: 1, qty: 1 }] });
+        expect(screen.getByText('Search for a product or scan a barcode to start the bill.')).toBeInTheDocument(); // the cart is empty again
+        expect(await screen.findByRole('button', { name: 'Held bills (1)' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Held bills (1)' }));
+        await user.click(await screen.findByRole('button', { name: 'Resume Patil kaka' }));
+
+        expect(await screen.findByText('No longer on sale, left out: Old Syrup')).toBeInTheDocument();
+        expect(screen.getByLabelText('Quantity')).toHaveValue('3');
+        expect(screen.getByLabelText('Unit')).toHaveValue('base');
+        expect(calls.some((c) => c.method === 'DELETE' && c.path === '/held-bills/7')).toBe(true);
+        const preview = calls.filter((c) => c.path === '/sales/preview').at(-1);
+        expect(preview?.body.lines[0]).toMatchObject({ product_id: 1, unit: 'base', qty: 3, batch_id: 12 });
+    });
+});

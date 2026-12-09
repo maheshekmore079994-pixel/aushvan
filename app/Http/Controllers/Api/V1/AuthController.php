@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\SetUpShop;
 use App\Domain\Shared\Audit;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SetupRequest;
 use App\Models\User;
@@ -187,6 +188,8 @@ class AuthController extends Controller
             'is_pharmacist' => $user->is_pharmacist,
             'roles' => $user->getRoleNames()->values(),
             'permissions' => $user->effectivePermissions(),
+            // The sale screen shows the discount box only when this is above zero (the server checks again).
+            'discount_limit_percent' => $user->can(Permission::SALES_CREATE) ? SaleController::discountLimit($user) : 0,
             'store' => [
                 'id' => $user->store->id,
                 'name' => $user->store->name,

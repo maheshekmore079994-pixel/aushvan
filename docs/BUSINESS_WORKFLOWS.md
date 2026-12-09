@@ -189,6 +189,12 @@ review differences, post. Posting creates adjustments. Sales may continue during
 calculated against stock at the time each line is counted.
 
 **Hold / resume bill:** Hold saves the cart on the server with a label (customer name or note); stock is
-not reserved. Resume re-checks price and stock.
+not reserved. Resume re-checks price and stock. Any counter of the shop may resume a held bill; a product no
+longer on sale is left out and named. At most 50 bills on hold per shop (built 2026-12-09, D-071).
+
+**Discount and price at the counter (D-071):** a line discount up to the shop's "discount anyone may give"
+setting (Shop details; 0 by default) needs no permission; more needs "Give a bigger discount". Typing a rate
+needs "Change a price" and is refused above the pack's MRP. The bill keeps the actual rate and discount; the
+product's own price is not changed.
 
 **Price change:** edit price on the product or on a lot → price history entry. Past bills are unaffected.

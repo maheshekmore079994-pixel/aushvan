@@ -28,6 +28,7 @@ type Form = {
     bill_footer: string;
     counter_prefix: string;
     udhar_overdue_days: string;
+    max_discount_percent: string;
 };
 
 function toForm(shop: ShopDetails): Form {
@@ -50,6 +51,7 @@ function toForm(shop: ShopDetails): Form {
         bill_footer: shop.settings.bill_footer ?? '',
         counter_prefix: shop.settings.counter_prefix ?? '',
         udhar_overdue_days: String(shop.settings.udhar_overdue_days ?? 30),
+        max_discount_percent: String(shop.settings.max_discount_percent ?? 0),
     };
 }
 
@@ -76,6 +78,7 @@ function toPayload(form: Form) {
             bill_footer: blank(form.bill_footer),
             counter_prefix: form.counter_prefix.trim().toUpperCase(),
             udhar_overdue_days: /^\d+$/.test(form.udhar_overdue_days) ? Number(form.udhar_overdue_days) : 30,
+            max_discount_percent: /^\d+(\.\d+)?$/.test(form.max_discount_percent) ? Math.min(Number(form.max_discount_percent), 100) : 0,
         },
     };
 }
@@ -220,6 +223,14 @@ export function ShopSettingsPage() {
                             error={fieldError('settings.udhar_overdue_days')}
                             help={t('shop.udhar_overdue_help')}
                             inputMode="numeric"
+                        />
+                        <TextField
+                            label={t('shop.max_discount_percent')}
+                            value={form.max_discount_percent}
+                            onChange={(v) => set('max_discount_percent')(v.replace(/[^\d.]/g, '').slice(0, 5))}
+                            error={fieldError('settings.max_discount_percent')}
+                            help={t('shop.max_discount_help')}
+                            inputMode="decimal"
                         />
                     </div>
                 </Card>

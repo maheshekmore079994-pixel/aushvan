@@ -206,7 +206,9 @@
         "counter_prefix": "Counter letter",
         "counter_prefix_help": "Put in front of bill numbers, for example A. Leave empty for one counter.",
         "udhar_overdue_days": "Udhar overdue after (days)",
-        "udhar_overdue_help": "A customer who owes and has not paid for this many days is marked overdue."
+        "udhar_overdue_help": "A customer who owes and has not paid for this many days is marked overdue.",
+        "max_discount_percent": "Discount anyone may give (%)",
+        "max_discount_help": "Line discount a cashier may give on the sale screen. 0 means none. A bigger discount needs the “Give a bigger discount” permission."
     },
     "users": {
         "title": "Users",
@@ -289,6 +291,9 @@
         "role_builtin": "This role comes with the system and cannot be deleted.",
         "role_in_use": "This role is still given to a user. Change that user first.",
         "discount_not_allowed": "You are not allowed to give a discount.",
+        "discount_over_limit": "You may give a discount of up to {{limit_percent}}%.",
+        "price_override_not_allowed": "You are not allowed to change a price.",
+        "too_many_held": "Too many bills are on hold. Resume or delete one first.",
         "pin_locked": "Too many wrong PINs. Wait 15 minutes, or let the pharmacist sign in and make the bill.",
         "owner_only": "Only an owner can add or change an owner.",
         "role_above_own": "You cannot give a role that allows more than your own.",
@@ -592,7 +597,24 @@
         "pay_short": "Pay",
         "add_with_barcode": "Add product with this barcode",
         "rx_doctor_picked": "From the doctor list.",
-        "rx_save_doctor": "Save “{{name}}” to the doctor list for next time"
+        "rx_save_doctor": "Save “{{name}}” to the doctor list for next time",
+        "hold": "Hold",
+        "held_bills": "Held bills",
+        "hold_title": "Put this bill on hold",
+        "hold_label": "Customer name or note",
+        "hold_label_required": "Type a name or note so the bill can be found again.",
+        "hold_help": "The bill is kept on the server and any counter can bring it back. Stock is not reserved; prices are checked again when it is resumed.",
+        "held": "On hold: {{label}}",
+        "held_none": "No bills on hold.",
+        "held_by": "{{name}} · {{items}} items",
+        "held_gone": "This held bill was already taken by another counter.",
+        "resume": "Resume",
+        "resume_blocked": "Hold or clear the bill on the screen before resuming another.",
+        "resumed_dropped": "No longer on sale, left out: {{names}}",
+        "delete_held": "Delete",
+        "discount_percent": "Discount %",
+        "discount_max": "(up to {{limit}}%)",
+        "rate": "Rate ₹"
     },
     "customers": {
         "choose": "Choose customer",

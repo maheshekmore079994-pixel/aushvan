@@ -12,6 +12,8 @@ export type Profile = {
     /** Screen preferences that follow the user to any device. */
     preferences?: { menu_collapsed?: boolean };
     is_pharmacist: boolean;
+    /** Biggest line discount (%) this user may give on the sale screen; 0 hides the discount box. */
+    discount_limit_percent?: number;
     roles: string[];
     permissions: string[];
     store: { id: number; name: string; village: string | null };

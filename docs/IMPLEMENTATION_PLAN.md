@@ -10,8 +10,9 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   printing, role management, Hindi, and phone-friendly screens, pointing at MargBooks and Vyapar as references.
   That work was done next, ahead of the planned order (decision D-030): it brought forward the reports from
   Phase 7, the role screen from Phase 8, Hindi and label printing from V1.
-- **Not built:** hold/resume, line discounts on the sale screen, restore screen,
-  Windows installer (zip exists), mobile app. Purchases and suppliers (Phase 4) and backup were built on 2026-11-26.
+- **Not built:** restore screen, CSV product import, settings screens for categories / tax rates / units / schedules,
+  Windows installer (zip exists). Purchases and suppliers (Phase 4) and backup were built on 2026-11-26; hold/resume
+  and discount / price controls on 2026-12-09; the Android app on 2026-12-06.
 - **Phases 1–3 are not closed.** Open for all: no
   bill, report or label has been printed on a real printer. Screens were checked from screenshots of the running
   app (laptop and phone widths, three languages) by the developer tool, not yet by the owner.
@@ -139,8 +140,9 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [x] Prescription details and pharmacist approval (own login or PIN) for medicines whose schedule needs them
 - [x] Customer returns (credit notes) with refund or udhar credit, restock rules, printable credit note (2026-11-19, D-051)
 - [x] Bill cancellation, same day, with reversal rows and a cancelled banner on the bill
-- [ ] Hold / resume
-- [ ] Line and bill discount controls with permission limits; price override
+- [x] Hold / resume (2026-12-09, D-071): held on the server with a label, resumed from any counter, re-priced
+- [x] Line discount within the shop's limit, any discount by permission, price override by permission, never
+      above MRP (2026-12-09, D-071). A bill-level discount is the same percent on every line; no separate control.
 - [ ] Tests done: Scenarios 1, 2, 3, 4, 5, 7, 14 (backend) and the sale screen (frontend). Pending: 10, hosted part of 13.
 
 ## Owner-requested work, 2026-11-11 (brought forward — D-030)
@@ -215,7 +217,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [x] Open day / close day / reopen — built 2026-11-26 (D-062): Day Closing screen with the drawer arithmetic, cash in/out, counted cash and difference, history of closed days, owner reopen; dashboard tile and "Expenses today" card; reports "Expenses" and "Day closings"
 - [~] Reports with print and export — sales, stock, GST and udhar reports are built (see above). Purchases,
       expenses, day book, cash register and the medical registers come with their modules.
-- [~] Dashboard — built except purchases, expenses, supplier dues and the day open/closed state
+- [x] Dashboard — sales, udhar, low stock, expiry, purchases drafts, expenses today, supplier dues, day state, licence reminder
 - [ ] Tests: Scenario 12; report totals reconcile with ledgers
 
 ## Phase 8 — Production readiness

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DayController;
 use App\Http\Controllers\Api\V1\DoctorController;
 use App\Http\Controllers\Api\V1\ExpenseController;
+use App\Http\Controllers\Api\V1\HeldBillController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\PurchaseReturnController;
@@ -68,6 +69,11 @@ Route::prefix('v1')->group(function () {
             Route::get('sales', [SaleController::class, 'index']);
             Route::get('sales/{sale}', [SaleController::class, 'show']);
             Route::get('returns/{saleReturn}', [SaleReturnController::class, 'show']);
+            // Bills on hold: any counter may resume any held bill of the shop.
+            Route::get('held-bills', [HeldBillController::class, 'index']);
+            Route::post('held-bills', [HeldBillController::class, 'store']);
+            Route::get('held-bills/{heldBill}', [HeldBillController::class, 'show']);
+            Route::delete('held-bills/{heldBill}', [HeldBillController::class, 'destroy']);
         });
 
         // Taking goods back and cancelling a wrong bill (both repeat-safe through the Idempotency-Key).

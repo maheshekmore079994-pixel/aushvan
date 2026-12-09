@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { parseRupees } from '@/lib/money';
 
 export type PaymentMethod = 'cash' | 'upi' | 'card' | 'bank';
 export const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'upi', 'card', 'bank'];
@@ -42,6 +43,20 @@ export type CartLine = {
     qty: number;
     batch_id: number | null;
     discount: string; // percent, as typed
+    /** Price per pack typed at the counter (rupees, as typed); '' or missing = the batch's own price. */
+    price?: string;
+};
+
+/** A bill on hold, as listed. */
+export type HeldBillRow = { id: number; label: string; held_by: string; held_at: string; items: number };
+
+/** A held bill being resumed: its lines with today's product details. */
+export type HeldBillDetail = {
+    id: number;
+    label: string;
+    customer: CartCustomer | null;
+    lines: { product: PosProduct; unit: 'pack' | 'base'; qty: number; batch_id: number | null; discount_percent: string; price_paise: number | null }[];
+    dropped: string[];
 };
 
 export type CartCustomer = { id: number; name: string; mobile: string | null; balance_paise: number; credit_limit_paise: number };
@@ -71,7 +86,7 @@ export type PricedLine = {
 
 export type Preview = {
     lines: PricedLine[];
-    errors: { index: number; code: string; product: string | null; available?: number; unit?: string }[];
+    errors: { index: number; code: string; product: string | null; available?: number; unit?: string; mrp_paise?: number }[];
     totals: Totals;
     doc_kind: string;
     requires: { prescription: boolean; pharmacist: boolean };
@@ -201,14 +216,31 @@ type Paged<T> = { data: T[]; meta: { total: number; page: number; last_page: num
 
 /** What the server needs to price or save the cart. */
 export function cartPayload(lines: CartLine[]) {
-    return lines.map((line) => ({
-        product_id: line.product.id,
-        unit: line.unit,
-        qty: line.qty,
-        batch_id: line.batch_id,
-        discount_percent: line.discount.trim() === '' ? 0 : Number(line.discount),
-    }));
+    return lines.map((line) => {
+        const typed = line.price && line.price.trim() !== '' ? parseRupees(line.price) : null;
+        return {
+            product_id: line.product.id,
+            unit: line.unit,
+            qty: line.qty,
+            batch_id: line.batch_id,
+            discount_percent: line.discount.trim() === '' ? 0 : Number(line.discount),
+            // Only when a price was typed: a line without one keeps the batch's price on the server.
+            ...(typed ? { price_paise: typed } : {}),
+        };
+    });
 }
+
+export const heldKeys = { all: ['pos', 'held'] as const };
+
+export const useHeldBills = () =>
+    useQuery({ queryKey: heldKeys.all, queryFn: () => api<{ data: HeldBillRow[] }>('/held-bills').then((r) => r.data), staleTime: 30_000 });
+
+export const holdBill = (label: string, lines: CartLine[], customerId: number | null) =>
+    api<{ id: number; label: string }>('/held-bills', { method: 'POST', body: { label, lines: cartPayload(lines), customer_id: customerId } });
+
+export const fetchHeldBill = (id: number) => api<HeldBillDetail>(`/held-bills/${id}`);
+
+export const deleteHeldBill = (id: number) => api<void>(`/held-bills/${id}`, { method: 'DELETE' });
 
 export const saleKeys = {
     all: ['sales'] as const,
