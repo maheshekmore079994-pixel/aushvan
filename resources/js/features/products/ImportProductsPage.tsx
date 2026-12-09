@@ -3,6 +3,7 @@ import { Download, FileCheck2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { DownloadLink } from '@/components/DownloadLink';
 import { Alert, Badge, Button, Card, PageHeader } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { ApiError, apiUrl, NetworkError } from '@/lib/api';
@@ -58,10 +59,10 @@ export function ImportProductsPage() {
     return (
         <div className="flex flex-col gap-4">
             <PageHeader title={t('products.import_title')} subtitle={t('products.import_intro')}>
-                <a href={apiUrl('/products/import/template')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 font-semibold hover:bg-primary-soft/40">
+                <DownloadLink href={apiUrl('/products/import/template')} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 font-semibold hover:bg-primary-soft/40">
                     <Download className="size-5" aria-hidden />
                     {t('products.import_template')}
-                </a>
+                </DownloadLink>
             </PageHeader>
 
             <Card>

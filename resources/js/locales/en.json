@@ -323,6 +323,7 @@
         "backup_folder_copy_broken": "The copy in the backup folder did not pass the check and was removed. Try another USB stick.",
         "backup_file_gone": "This backup is no longer on this computer (older copies are removed).",
         "in_use": "This entry is used by {{count}} products and cannot be removed.",
+        "unauthenticated": "You are signed out. Sign in again.",
         "last_active_rate": "At least one GST rate must stay switched on.",
         "too_many_attempts": "Too many wrong attempts. Wait 15 minutes and try again.",
         "restore_safety_failed": "The copy of the current data could not be made and verified, so nothing was restored.",

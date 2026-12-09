@@ -36,10 +36,15 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   (D-073, `RestoreScreenTest`): owner only, password and the word RESTORE, safety backup first, 5 wrong passwords
   lock restore for 15 minutes, everyone is signed out afterwards. KNOWN_ISSUES D7 closed. Settings → Lists (D-074,
   `MasterDataTest`, `master.test.tsx`): categories per shop, GST rates, units and drug schedules with use counts;
-  nothing used by a product can be removed or have its code changed. KNOWN_ISSUES S3 closed.
-- **Next task:** owner installs the versionCode 2 APK over the old one and tries sign-in, a sale with camera scanning
-  and sign-out on the live server; fix what that shows. Then a release keystore and app icon; then the owner's test of the connected Windows
-  package on a shop PC; then the v1.1 items below.
+  nothing used by a product can be removed or have its code changed. KNOWN_ISSUES S3 closed. Android downloads
+  (KNOWN_ISSUES M1 closed): every file link goes through `components/DownloadLink.tsx`; inside the app it fetches
+  with the bearer token, writes to the cache folder (`@capacitor/filesystem`) and opens the share sheet
+  (`@capacitor/share`); in the browser it stays a plain link. APK versionCode 3 / 1.2.
+- **Next task:** owner installs the versionCode 3 APK (`mobile/android/app/build/outputs/apk/debug/app-debug.apk`)
+  over the old one and tries sign-in, a sale with camera scanning, a report PDF through the share sheet and sign-out
+  on the live server; fix what that shows. Then a release keystore and app icon (needs the owner's logo and a
+  password kept outside the repo); then the owner's test of the connected Windows package on a shop PC; then the
+  v1.1 items below (product photos, batch labels, WhatsApp sharing, Playwright run, performance pass).
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
   on bills), POS extras (hold/resume, discount limits), restore screen; then the hosted deployment (subdomain on

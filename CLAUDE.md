@@ -152,6 +152,7 @@ All four checks (backend tests, frontend tests, type check, pint) must pass befo
 - `resources/js/` — `app.tsx` (routes), `features/<module>/`, `components/ui.tsx`, `lib/` (api, money, i18n, screen), `locales/{en,mr,hi}.json`.
 - `resources/js/components/Mascot.tsx` — Ashu, the mascot (D-066: original SVG, no third-party art) (moods: hello, happy, empty, sad). `Spinner` in `ui.tsx` draws skeletons (`shape`), `EmptyState` shows the mascot. Motion classes live in `app.css`.
 - `resources/js/components/CameraScanner.tsx` (`ScanButton`, `CameraScanner`) and `lib/barcodeReader.ts` — camera barcode reading. Put `ScanButton` beside a box a scanner would type into; return a `ScanResult` from `onCode` to keep scanning, nothing to close after one code.
+- `resources/js/components/DownloadLink.tsx` — every link to a file the server produces (exports, templates, backups). A plain `<a href>` works in the browser but carries no bearer token inside the Android app; `DownloadLink` fetches with the token there and opens the share sheet.
 - `mobile/` — Android app (D-070): `mobile/web` Vite entry, `vite.mobile.config.ts` (compiles the live server's https
   address in, `AUSHVAN_SERVER`), `capacitor.config.ts`, generated project `mobile/android`. `resources/js/lib/nativeAuth.ts`
   switches the API client to bearer tokens (`POST auth/token`, D-069) inside the app; the browser build is unchanged.

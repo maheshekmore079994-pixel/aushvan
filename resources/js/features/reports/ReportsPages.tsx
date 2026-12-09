@@ -22,6 +22,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { DownloadLink } from '@/components/DownloadLink';
 import { Alert, Button, Card, EmptyState, IconTile, PageHeader, Spinner, type TileTone } from '@/components/ui';
 import { useShop } from '@/features/settings/api';
 import { dateLocale } from '@/lib/i18n';
@@ -178,18 +179,18 @@ export function ReportPage() {
                 {t('nav.reports')}
             </Link>
             <PageHeader title={t(`reports.name.${key}`)} subtitle={t(`reports.about.${key}`)}>
-                <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold shadow-xs hover:bg-primary-soft/40" href={exportUrl(key, filters, 'xlsx', i18n.language)} download>
+                <DownloadLink className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold shadow-xs hover:bg-primary-soft/40" href={exportUrl(key, filters, 'xlsx', i18n.language)}>
                     <FileSpreadsheet className="size-5 text-success" aria-hidden />
                     {t('reports.excel')}
-                </a>
-                <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold shadow-xs hover:bg-primary-soft/40" href={exportUrl(key, filters, 'pdf', i18n.language)} download>
+                </DownloadLink>
+                <DownloadLink className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold shadow-xs hover:bg-primary-soft/40" href={exportUrl(key, filters, 'pdf', i18n.language)}>
                     <FileText className="size-5 text-danger" aria-hidden />
                     {t('reports.pdf')}
-                </a>
-                <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold shadow-xs hover:bg-primary-soft/40" href={exportUrl(key, filters, 'csv', i18n.language)} download>
+                </DownloadLink>
+                <DownloadLink className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold shadow-xs hover:bg-primary-soft/40" href={exportUrl(key, filters, 'csv', i18n.language)}>
                     <Table2 className="size-5 text-primary" aria-hidden />
                     {t('reports.csv')}
-                </a>
+                </DownloadLink>
                 <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
                     {t('common.print')}
                 </Button>

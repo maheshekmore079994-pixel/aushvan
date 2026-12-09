@@ -9,6 +9,8 @@ android {
 
 dependencies {
     implementation project(':capacitor-device')
+    implementation project(':capacitor-filesystem')
+    implementation project(':capacitor-share')
     implementation project(':capacitor-secure-storage-plugin')
 
 }

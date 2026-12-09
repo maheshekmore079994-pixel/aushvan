@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Download, HardDrive, History, Save, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DownloadLink } from '@/components/DownloadLink';
 import { Alert, Badge, Button, Card, Modal, PageHeader, Spinner, TextField } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { api, ApiError, apiUrl, NetworkError, newIdempotencyKey } from '@/lib/api';
@@ -127,13 +128,13 @@ export function BackupPage() {
                                     <td className="whitespace-nowrap px-3 py-2 text-right">{bytes(row.size_bytes)}</td>
                                     <td className="whitespace-nowrap px-3 py-2 text-right">
                                         {row.downloadable && (
-                                            <a
+                                            <DownloadLink
                                                 href={apiUrl(`/backups/${row.id}/download`)}
                                                 className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-primary hover:bg-primary-soft"
                                             >
                                                 <Download className="size-4" aria-hidden />
                                                 {t('backup.download')}
-                                            </a>
+                                            </DownloadLink>
                                         )}
                                         {isOwner && row.status === 'verified' && (row.downloadable || row.folder_path) && (
                                             <button

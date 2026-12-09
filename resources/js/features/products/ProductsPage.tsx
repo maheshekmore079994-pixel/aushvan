@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import { Download, PackagePlus, Search, Upload } from 'lucide-react';
 import { ScanButton } from '@/components/CameraScanner';
 import { apiUrl } from '@/lib/api';
+import { DownloadLink } from '@/components/DownloadLink';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -52,13 +53,13 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
                 <div className="flex gap-2">
-                    <a
+                    <DownloadLink
                         href={apiUrl('/products/export')}
                         className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-white px-4 font-semibold hover:bg-primary-soft/40"
                     >
                         <Download className="size-5" aria-hidden />
                         {t('products.export')}
-                    </a>
+                    </DownloadLink>
                     {can('products.manage') && (
                         <Button variant="secondary" onClick={() => navigate('/products/import')} icon={<Upload className="size-5" aria-hidden />}>
                             {t('products.import')}
