@@ -45,6 +45,8 @@ Route::prefix('v1')->group(function () {
         Route::get('products', [ProductController::class, 'index']);
         Route::get('products/similar', [ProductController::class, 'similar']);
         Route::get('products/export', [ProductController::class, 'export'])->middleware('throttle:10,1');
+        Route::get('products/import/template', [ProductController::class, 'importTemplate'])->middleware('can:'.Permission::PRODUCTS_MANAGE);
+        Route::post('products/import', [ProductController::class, 'import'])->middleware(['can:'.Permission::PRODUCTS_MANAGE, 'throttle:10,1']);
         Route::get('products/labels', [ProductController::class, 'labels']);
         Route::get('products/{product}', [ProductController::class, 'show']);
         Route::post('products/{product}/barcode', [ProductController::class, 'makeBarcode'])

@@ -12,6 +12,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { DayHistoryPage, DayPage, DaySessionPage } from '@/features/day/DayPage';
 import { ExpensesPage } from '@/features/day/ExpensesPage';
 import { ExpiryPage } from '@/features/products/ExpiryPage';
+import { ImportProductsPage } from '@/features/products/ImportProductsPage';
 import { LabelsPage } from '@/features/products/LabelsPage';
 import { ProductDetailPage } from '@/features/products/ProductDetailPage';
 import { ProductFormPage } from '@/features/products/ProductFormPage';
@@ -223,6 +224,14 @@ export function App() {
                         element={
                             <Guard permission={['products.manage', 'medicines.manage']}>
                                 <ProductFormPage />
+                            </Guard>
+                        }
+                    />
+                    <Route
+                        path="products/import"
+                        element={
+                            <Guard permission="products.manage">
+                                <ImportProductsPage />
                             </Guard>
                         }
                     />

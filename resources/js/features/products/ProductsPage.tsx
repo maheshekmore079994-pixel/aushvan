@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Download, PackagePlus, Search } from 'lucide-react';
+import { Download, PackagePlus, Search, Upload } from 'lucide-react';
 import { ScanButton } from '@/components/CameraScanner';
 import { apiUrl } from '@/lib/api';
 import { useEffect, useState } from 'react';
@@ -59,6 +59,11 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
                         <Download className="size-5" aria-hidden />
                         {t('products.export')}
                     </a>
+                    {can('products.manage') && (
+                        <Button variant="secondary" onClick={() => navigate('/products/import')} icon={<Upload className="size-5" aria-hidden />}>
+                            {t('products.import')}
+                        </Button>
+                    )}
                     {canAdd && (
                         <Button variant="success" onClick={() => navigate('/products/new')} icon={<PackagePlus className="size-5" aria-hidden />}>
                             {t('products.add')}

@@ -166,6 +166,18 @@ export const useBatches = (status: 'expired' | 'expiring' | 'unsellable', days?:
         queryFn: () => api<{ data: BatchRow[] }>(`/stock/batches${query({ status, days })}`).then((r) => r.data),
     });
 
+/** One checked row of a CSV import. */
+export type ImportRow = { line: number; name: string; status: 'ok' | 'error'; problems: string[] };
+export type ImportCheck = { rows: ImportRow[]; ok: number; errors: number };
+
+/** Dry run (commit false) or the import itself (commit true). The file goes up as a form upload. */
+export function importProducts(file: File, commit: boolean) {
+    const form = new FormData();
+    form.append('file', file);
+    if (commit) form.append('commit', '1');
+    return api<ImportCheck & { imported?: number }>('/products/import', { method: 'POST', body: form });
+}
+
 export const useStockSummary = () => useQuery({ queryKey: productKeys.summary, queryFn: () => api<StockSummary>('/stock/summary') });
 
 export const useCatalogOptions = () =>

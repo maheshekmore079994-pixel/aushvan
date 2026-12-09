@@ -22,7 +22,7 @@ function mockServer(routes: Record<string, Handler>) {
             const call: Call = {
                 method: init.method ?? 'GET',
                 path: url.replace('/api/v1', ''),
-                body: init.body ? JSON.parse(init.body as string) : undefined,
+                body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body, // a FormData upload stays as it is
                 headers: (init.headers ?? {}) as Record<string, string>,
             };
             calls.push(call);
@@ -381,5 +381,56 @@ describe('scan to add', () => {
         const post = calls.find((c) => c.method === 'POST' && c.path === '/products')!;
         expect(post.body.barcodes).toEqual([{ barcode: '8901234567890', unit: 'pack' }]);
         expect(calls.some((c) => c.method === 'POST' && c.path === '/products/12/opening-stock')).toBe(true);
+    });
+});
+
+describe('CSV import', () => {
+    it('checks the file first, shows each row’s problems, and imports only when every row is fine', async () => {
+        let attempt = 0;
+        const calls = mockServer({
+            ...base(['products.manage']),
+            'GET /products': ok(paged([])),
+            'POST /products/import': (call) => {
+                const commit = (call.body as FormData).get('commit') === '1';
+                if (commit) return { status: 201, body: { imported: 2 } };
+                return ++attempt === 1
+                    ? ok({ ok: 1, errors: 1, rows: [{ line: 2, name: 'Crocin 500 Tablet', status: 'ok', problems: [] }, { line: 3, name: 'Bad Row', status: 'error', problems: ['GST must be one of: GST 5%, GST 18%.'] }] })()
+                    : ok({ ok: 2, errors: 0, rows: [{ line: 2, name: 'Crocin 500 Tablet', status: 'ok', problems: [] }, { line: 3, name: 'Parle-G', status: 'ok', problems: [] }] })();
+            },
+        });
+        const user = userEvent.setup();
+        renderApp('/products');
+
+        await user.click(await screen.findByRole('button', { name: 'Import' }));
+        expect(await screen.findByRole('heading', { name: 'Import products from a file' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Download template' })).toHaveAttribute('href', '/api/v1/products/import/template');
+        expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled(); // nothing chosen yet
+
+        const file = new File(['Type,Name\nmedical,Crocin 500 Tablet\n'], 'products.csv', { type: 'text/csv' });
+        await user.upload(screen.getByLabelText('CSV file'), file);
+        await user.click(screen.getByRole('button', { name: 'Check' }));
+
+        expect(await screen.findByText('1 rows have problems — fix the file and check again')).toBeInTheDocument();
+        expect(screen.getByText('GST must be one of: GST 5%, GST 18%.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Import 1 products' })).toBeDisabled(); // a problem row blocks the import
+        const sent = calls.find((c) => c.method === 'POST' && c.path === '/products/import')!.body as FormData;
+        expect((sent.get('file') as File).name).toBe('products.csv');
+        expect(sent.get('commit')).toBeNull();
+
+        // The corrected file: the same box, checked again.
+        await user.upload(screen.getByLabelText('CSV file'), new File(['x'], 'products.csv', { type: 'text/csv' }));
+        await user.click(screen.getByRole('button', { name: 'Check' }));
+        expect(await screen.findByText('All 2 rows are fine')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Import 2 products' }));
+
+        expect(await screen.findByText('2 products imported')).toBeInTheDocument();
+        expect(calls.filter((c) => c.method === 'POST' && c.path === '/products/import').length).toBe(3);
+    });
+
+    it('is not offered to someone who may not manage products', async () => {
+        mockServer({ ...base(['medicines.manage']), 'GET /products': ok(paged([])) });
+        renderApp('/products');
+        expect(await screen.findByRole('button', { name: 'Add product' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
     });
 });

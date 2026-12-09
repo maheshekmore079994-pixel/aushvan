@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\SaveProduct;
 use App\Domain\Catalog\Barcode;
+use App\Domain\Catalog\ProductImporter;
 use App\Domain\Catalog\ProductPresenter;
 use App\Domain\Catalog\ProductQuery;
 use App\Domain\Reports\ReportExporter;
@@ -20,6 +21,7 @@ use App\Models\TaxRate;
 use App\Models\Unit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -90,6 +92,37 @@ class ProductController extends Controller
     public function show(Request $request, Product $product): JsonResponse
     {
         return response()->json($this->detail($request, $product));
+    }
+
+    /** The CSV to fill in for an import (column names and two example rows). */
+    public function importTemplate(): Response
+    {
+        return response(ProductImporter::template(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="aushvan-products-template.csv"',
+        ]);
+    }
+
+    /**
+     * Checks an uploaded CSV (dry run) and, with `commit`, imports it: all rows or none.
+     * The file is read in memory and never kept.
+     */
+    public function import(Request $request, ProductImporter $importer): JsonResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'commit' => ['nullable', 'boolean'],
+        ]);
+        $csv = (string) file_get_contents($data['file']->getRealPath());
+
+        if (empty($data['commit'])) {
+            return response()->json($importer->check($request->user(), $csv));
+        }
+
+        $count = $importer->import($request->user(), $csv);
+        Audit::log('products.imported', null, new: ['count' => $count], userId: $request->user()->id, storeId: $request->user()->store_id);
+
+        return response()->json(['imported' => $count], 201);
     }
 
     public function store(ProductRequest $request, SaveProduct $saveProduct): JsonResponse

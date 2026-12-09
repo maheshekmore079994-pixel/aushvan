@@ -116,7 +116,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [x] Expiry Alerts screen (expired / 30 / 60 / 90 days / not for sale) with set-aside and write-off.
       Brought forward from Phase 6; return-to-supplier arrives with Phase 4.
 - [x] Dashboard stock cards and alert strip
-- [~] CSV export done. **CSV import (template, dry run) not built.**
+- [x] CSV export; CSV import with template and dry run (2026-12-09, D-072): adds products (never updates), all rows or none, optional opening stock per row
 - [~] Integrity check: runs for the owner on the dashboard summary (`ledger_mismatches`). A scheduled
       command and customer/supplier balance checks come with those ledgers.
 - [x] Demo seed data — 40 medicines and 40 general items (smaller than first planned; enough to show every
@@ -182,7 +182,7 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [ ] Product photos (upload, thumbnails on lists and quick items)
 - [ ] Batch-wise barcodes and labels with batch / expiry printed
 - [ ] WhatsApp bill sharing, payment reminders (seen in both reference products)
-- [ ] Settings screens for categories, tax rates, units, drug schedules; CSV product import
+- [ ] Settings screens for categories, tax rates, units, drug schedules (CSV product import built 2026-12-09)
 
 ## Phase 4 — Purchases and suppliers
 

@@ -62,7 +62,8 @@ async function send(path: string, options: Options): Promise<Response> {
     } else {
         headers['X-XSRF-TOKEN'] = csrfToken();
     }
-    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    const upload = options.body instanceof FormData; // the browser sets the multipart boundary itself
+    if (options.body !== undefined && !upload) headers['Content-Type'] = 'application/json';
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
     const abort = new AbortController();
@@ -72,7 +73,7 @@ async function send(path: string, options: Options): Promise<Response> {
             method: options.method ?? 'GET',
             headers,
             credentials: isNative ? 'omit' : 'same-origin',
-            body: options.body === undefined ? undefined : JSON.stringify(options.body),
+            body: options.body === undefined ? undefined : upload ? (options.body as FormData) : JSON.stringify(options.body),
             signal: abort.signal,
         });
     } catch {
