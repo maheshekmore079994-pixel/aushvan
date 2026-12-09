@@ -30,6 +30,7 @@ import { PosPage } from '@/features/sales/PosPage';
 import { SalesHistoryPage } from '@/features/sales/SalesHistoryPage';
 import { CustomerPage, UdharPage } from '@/features/sales/UdharPages';
 import { BackupPage } from '@/features/settings/BackupPage';
+import { MasterDataPage } from '@/features/settings/MasterDataPage';
 import { DoctorsPage } from '@/features/settings/DoctorsPage';
 import { RolesPage } from '@/features/settings/RolesPage';
 import { ShopSettingsPage } from '@/features/settings/ShopSettingsPage';
@@ -273,6 +274,14 @@ export function App() {
                     />
                     <Route path="settings/roles" element={me.data.roles.includes('owner') ? <RolesPage /> : <Navigate to="/" replace />} />
                     <Route path="settings/shop" element={<ShopSettingsPage />} />
+                    <Route
+                        path="settings/lists"
+                        element={
+                            <Guard permission="settings.manage">
+                                <MasterDataPage />
+                            </Guard>
+                        }
+                    />
                     <Route
                         path="settings/doctors"
                         element={

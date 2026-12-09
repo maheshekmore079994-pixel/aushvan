@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\DayController;
 use App\Http\Controllers\Api\V1\DoctorController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\HeldBillController;
+use App\Http\Controllers\Api\V1\MasterDataController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\PurchaseReturnController;
@@ -39,6 +40,21 @@ Route::prefix('v1')->group(function () {
         Route::get('store', [StoreController::class, 'show']);
         Route::put('store', [StoreController::class, 'update'])
             ->middleware('can:'.Permission::SETTINGS_MANAGE);
+
+        // The lists behind the product form (Settings → Lists).
+        Route::middleware('can:'.Permission::SETTINGS_MANAGE)->prefix('master')->group(function () {
+            Route::get('/', [MasterDataController::class, 'index']);
+            Route::post('categories', [MasterDataController::class, 'storeCategory'])->middleware('idempotent');
+            Route::put('categories/{category}', [MasterDataController::class, 'updateCategory']);
+            Route::delete('categories/{category}', [MasterDataController::class, 'destroyCategory']);
+            Route::post('units', [MasterDataController::class, 'storeUnit'])->middleware('idempotent');
+            Route::put('units/{unit}', [MasterDataController::class, 'updateUnit']);
+            Route::delete('units/{unit}', [MasterDataController::class, 'destroyUnit']);
+            Route::post('tax-rates', [MasterDataController::class, 'storeTaxRate'])->middleware('idempotent');
+            Route::put('tax-rates/{taxRate}', [MasterDataController::class, 'updateTaxRate']);
+            Route::post('schedules', [MasterDataController::class, 'storeSchedule'])->middleware('idempotent');
+            Route::put('schedules/{schedule}', [MasterDataController::class, 'updateSchedule']);
+        });
 
         // Products and stock. Reading is open to every signed-in user; changes are permission-checked.
         Route::get('catalog/options', [ProductController::class, 'options']);

@@ -91,3 +91,31 @@ export const useUsers = (enabled = true) => useQuery({ queryKey: usersKey, query
 
 /** Every role that can be given to a user, including roles the owner has added. */
 export const useRoleNames = () => useQuery({ queryKey: usersKey, queryFn: fetchUsers, select: (r) => r.roles ?? [...ROLES] });
+
+// ----- Settings → Lists (categories, GST rates, units, drug schedules) -----
+
+export type CategoryScope = 'medical' | 'general' | 'both';
+export type TaxKind = 'taxable' | 'nil' | 'exempt' | 'non_gst';
+
+export type MasterCategory = { id: number; name: string; name_local: string | null; scope: CategoryScope; in_use: number };
+export type MasterUnit = { id: number; code: string; name: string; name_local: string | null; in_use: number };
+export type MasterTaxRate = { id: number; name: string; rate_percent: string; cess_percent: string; kind: TaxKind; is_active: boolean; in_use: number };
+export type MasterSchedule = {
+    id: number;
+    code: string;
+    name: string;
+    requires_prescription: boolean;
+    requires_prescriber: boolean;
+    requires_patient: boolean;
+    requires_pharmacist: boolean;
+    requires_register: boolean;
+    keep_prescription_copy: boolean;
+    register_retention_years: number;
+    warning_text: string | null;
+    is_enabled: boolean;
+    in_use: number;
+};
+export type MasterLists = { categories: MasterCategory[]; units: MasterUnit[]; tax_rates: MasterTaxRate[]; drug_schedules: MasterSchedule[] };
+
+export const masterKey = ['master'] as const;
+export const useMasterLists = () => useQuery({ queryKey: masterKey, queryFn: () => api<MasterLists>('/master') });
