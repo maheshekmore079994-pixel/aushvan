@@ -93,6 +93,18 @@ export function CreditNotePage() {
                         <span>{t(`returns.refund_mode.${n.refund_mode}`)}</span>
                         <span>{n.refund_method ? t(`pay.${n.refund_method}`) : ''}</span>
                     </p>
+                    {n.refund_mode === 'refund' && n.off_udhar_paise > 0 && (
+                        <>
+                            <p className={row}>
+                                <span>{t('returns.cash_back')}</span>
+                                <span>{formatMoney(n.cash_back_paise)}</span>
+                            </p>
+                            <p className={row}>
+                                <span>{t('returns.off_udhar')}</span>
+                                <span>{formatMoney(n.off_udhar_paise)}</span>
+                            </p>
+                        </>
+                    )}
                     <p className={row}>
                         <span>{n.refund_mode === 'account_credit' && n.customer ? t('returns.balance_now') : ''}</span>
                         <span>{n.refund_mode === 'account_credit' && n.customer ? formatMoney(n.customer.balance_paise) : ''}</span>

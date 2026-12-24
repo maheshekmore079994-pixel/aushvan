@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useUnitLabel } from '@/features/products/api';
+import { todayIso } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { formatQty } from '@/lib/qty';
 import { PURCHASE_DRAFT_KEY, useSuggestions, type DraftLine, type SuggestedLine, type SuggestionGroup } from './api';
@@ -43,7 +44,7 @@ export function PurchaseSuggestionsPage() {
                 mrp: (line.mrp_paise / 100).toFixed(2).replace(/\.00$/, ''),
             }));
         if (lines.length === 0) return;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = todayIso();
         const header = { supplier_id: group.supplier?.id ?? null, supplier_invoice_no: '', invoice_date: '', received_date: today, due_date: '', other_charges: '', invoice_total: '', notes: '' };
         try {
             localStorage.setItem(PURCHASE_DRAFT_KEY, JSON.stringify({ header, lines }));

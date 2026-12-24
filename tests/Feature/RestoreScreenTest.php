@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -52,11 +53,17 @@ class RestoreScreenTest extends TestCase
         Product::query()->orderBy('id')->first()->delete(); // something to undo
         $this->assertSame($before - 1, Product::count());
 
+        // Another browser's session and a phone's token: both must be gone once the users are the backup's.
+        DB::table('sessions')->insert(['id' => str_repeat('s', 40), 'user_id' => $this->owner->id, 'payload' => 'x', 'last_activity' => time()]);
+        $this->owner->createToken('phone');
+
         $response = $this->actingAs($this->owner)
             ->postJson("/api/v1/backups/{$backup->id}/restore", ['password' => 'demo-pass-123', 'confirm' => 'restore'])
             ->assertOk()->assertJsonPath('restored', true);
 
         $this->assertSame($before, Product::count());
+        $this->assertSame(0, DB::table('sessions')->count(), 'every browser signs in again after a restore');
+        $this->assertSame(0, DB::table('personal_access_tokens')->count(), 'every phone signs in again after a restore');
         $this->assertSame($before, $response->json('counts.products'));
         $safety = Backup::where('kind', 'before_restore')->sole();
         $this->assertTrue($safety->isVerified());

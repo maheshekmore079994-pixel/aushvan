@@ -9,6 +9,9 @@ return [
 
     'languages' => ['en', 'mr', 'hi'],
 
+    // Reverse proxies allowed to set X-Forwarded-For: addresses or networks, comma-separated, or `*`. Empty = none.
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     /*
     | The shop the demo seeder creates (php artisan db:seed --class=DemoDataSeeder). Set DEMO_* in .env to
     | present a particular shop; the products, customers and bills are the same either way.

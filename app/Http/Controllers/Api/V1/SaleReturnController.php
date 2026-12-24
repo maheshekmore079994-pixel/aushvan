@@ -85,6 +85,9 @@ class SaleReturnController extends Controller
             'reason' => $return->reason,
             'refund_mode' => $return->refund_mode,
             'refund_method' => $return->refund_method,
+            // How the money went back: cash (or UPI / card / bank) out of the drawer, and the rest off the udhar (D-079).
+            'cash_back_paise' => $cashBack = (int) $return->payments->where('direction', 'out')->sum('amount_paise'),
+            'off_udhar_paise' => $return->total_paise - $cashBack,
             'by' => $return->user->name,
             'items' => $return->items->map(fn (SaleReturnItem $i) => [
                 'line_no' => $i->saleItem->line_no,

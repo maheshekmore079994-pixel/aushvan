@@ -8,6 +8,7 @@ import { Attachments } from '@/components/Attachments';
 import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { useUnitLabel } from '@/features/products/api';
+import { useIsNarrow } from '@/lib/screen';
 import { api, ApiError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { formatExpiry } from '@/lib/qty';
@@ -23,6 +24,7 @@ export function PurchasePage() {
     const [paying, setPaying] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const unit = useUnitLabel();
+    const narrow = useIsNarrow();
 
     if (purchase.isError) return <Alert>{t('purchases.not_found')}</Alert>;
     if (purchase.isPending) return <Spinner label={t('common.loading')} shape="page" />;
@@ -90,6 +92,47 @@ export function PurchasePage() {
                 <Alert tone="warning">{t('purchases.total_differs', { paper: formatMoney(p.invoice_total_paise), ours: formatMoney(p.total_paise) })}</Alert>
             )}
 
+            {narrow && (
+                <ul className="flex flex-col gap-2">
+                    {p.items.map((item) => (
+                        <li key={item.line_no} className="rounded-xl border border-line/70 bg-white p-3 text-sm shadow-card">
+                            <span className="flex items-start justify-between gap-3">
+                                <span className="font-semibold">
+                                    <span className="mr-2 text-ink-soft">{item.line_no}.</span>
+                                    {item.product_name}
+                                </span>
+                                <span className="shrink-0 font-bold">{formatMoney(item.line_total_paise, false)}</span>
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-ink-soft">
+                                <span>
+                                    {item.qty} {unit(item.unit_code, item.qty)}
+                                    {item.free_qty > 0 && ` + ${item.free_qty} ${t('purchases.free').toLowerCase()}`}
+                                </span>
+                                <span>
+                                    {t('purchases.rate')} {formatMoney(item.rate_paise, false)}
+                                </span>
+                                {Number(item.discount_percent) > 0 && <span>{t('purchases.disc')} {Number(item.discount_percent)}%</span>}
+                                <span>
+                                    {t('purchases.gst')} {Number(item.tax_rate_percent)}%
+                                </span>
+                                {item.mrp_paise > 0 && (
+                                    <span>
+                                        {t('purchases.mrp')} {formatMoney(item.mrp_paise, false)}
+                                    </span>
+                                )}
+                            </span>
+                            {(item.batch_no || item.expiry_date) && (
+                                <span className="mt-1 block text-ink-soft">
+                                    {item.batch_no ?? '—'}
+                                    {item.expiry_date && <span className="ml-2">{formatExpiry(item.expiry_date, i18n.language)}</span>}
+                                </span>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {!narrow && (
             <Card className="overflow-x-auto p-0">
                 <table className="w-full min-w-[720px] text-left text-sm">
                     <thead className="border-b border-line text-ink-soft">
@@ -128,6 +171,7 @@ export function PurchasePage() {
                     </tbody>
                 </table>
             </Card>
+            )}
 
             <div className="grid gap-4 md:grid-cols-2">
                 <Card title={t('purchases.totals')}>

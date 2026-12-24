@@ -20,7 +20,8 @@
 5. The bill prints. **Enter** starts the next bill. WhatsApp sends the bill as a message if the customer wants it.
 
 A wrong bill is never edited. Use **Return** (gives money or udhar back for some items) or **Cancel** (the whole bill,
-same day, with a reason).
+same day, with a reason). On an udhar bill the customer only partly paid, a return gives back cash only up to what
+they paid; the rest comes off their udhar, and the screen tells you the split before you save.
 
 ## Stock
 

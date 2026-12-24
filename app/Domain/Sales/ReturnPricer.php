@@ -4,6 +4,7 @@ namespace App\Domain\Sales;
 
 use App\Domain\Shared\Money;
 use App\Exceptions\BusinessRuleException;
+use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
@@ -108,9 +109,18 @@ final class ReturnPricer
             $roundOff = $total - $beforeRounding;
         }
 
+        // Cash back is capped by what was received on the bill (D-079): a part-paid udhar bill gives back at most
+        // what was paid, less any cash already given back on earlier returns; the rest comes off the udhar.
+        $cashBefore = (int) Payment::where('direction', 'out')
+            ->where('payable_type', (new SaleReturn)->getMorphClass())
+            ->whereIn('payable_id', SaleReturn::where('sale_id', $sale->id)->select('id'))
+            ->sum('amount_paise');
+        $refundableCash = $sale->credit_paise > 0 ? max(0, min($total, $sale->paid_paise - $cashBefore)) : $total;
+
         return [
             'lines' => $lines,
             'totals' => [
+                'refundable_cash_paise' => $refundableCash,
                 'gross_paise' => $sum('gross_paise'),
                 'discount_paise' => $sum('discount_paise'),
                 'taxable_paise' => $sum('taxable_paise'),

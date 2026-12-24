@@ -196,9 +196,10 @@ class ReturnRobustnessTest extends TestCase
             }
             $this->assertSame($sale->total_paise, (int) $notes->sum('total_paise'), 'order '.implode('+', $order).': the notes do not give back exactly the bill');
         }
-        // Every bill was given back in full as cash, so the drawer paid out exactly what the eight bills were for.
-        $this->assertSame((int) Sale::sum('total_paise'), (int) Payment::where('direction', 'out')->sum('amount_paise'));
-        $this->assertSame((int) Sale::sum('total_paise'), $ramesh->refresh()->balance_paise); // the udhar itself is untouched by cash refunds
+        // Nothing was paid on these udhar bills, so no money leaves the drawer (D-079): every credit note comes off the udhar,
+        // which the eight full returns clear exactly.
+        $this->assertSame(0, (int) Payment::where('direction', 'out')->sum('amount_paise'));
+        $this->assertSame(0, $ramesh->refresh()->balance_paise);
         $this->assertLedgersHealthy();
     }
 
@@ -707,11 +708,11 @@ class ReturnRobustnessTest extends TestCase
 
         $bills = $this->getJson("/api/v1/reports/bills?$period")->assertOk();
         $this->assertSame([$kept->invoice_no], array_column($bills->json('rows'), 'bill_no'));
-        // The sales-by-day row counts the kept bill only; the cancelled bill's cash in was mirrored by cash out, but the
-        // report sums direction=in only, so cash still reads Rs 300 (Rs 100 kept + Rs 200 cancelled). Recorded here.
+        // The sales-by-day row counts the kept bill only, and the cancelled bill's cash in is netted by its cash-out
+        // mirror: cash reads Rs 100, the money actually taken on bills that stand (refunds are on the returns report).
         $byDay = $this->getJson("/api/v1/reports/sales_by_day?$period")->assertOk();
         $byDay->assertJsonPath('totals.bills', 1)->assertJsonPath('totals.total', 10000);
-        $this->assertSame(30000, $byDay->json('totals.cash'));
+        $this->assertSame(10000, $byDay->json('totals.cash'));
 
         $moves = $this->getJson("/api/v1/reports/stock_movements?$period")->assertOk()->json('rows');
         $types = array_count_values(array_column($moves, 'movement'));

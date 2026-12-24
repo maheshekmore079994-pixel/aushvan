@@ -9,6 +9,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Customer;
 use App\Models\CustomerLedgerEntry;
 use App\Models\Payment;
+use App\Models\Sale;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,11 @@ final class AdjustCustomerLedger
                     throw new BusinessRuleException('entry_already_reversed', 'This entry was already reversed.');
                 }
 
+                // Money taken on a bill is posted with the bill itself as the source (CompleteSale); money received later
+                // on account carries its Payment row. Only the second kind may be undone here.
+                if ($entry->type === 'payment' && $entry->source_type === (new Sale)->getMorphClass()) {
+                    throw new BusinessRuleException('entry_not_reversible', 'This payment was taken on a bill; cancel the bill instead.');
+                }
                 $payment = $entry->source_type === (new Payment)->getMorphClass() ? Payment::find($entry->source_id) : null;
                 if ($payment !== null && $payment->payable_type !== null) {
                     // Money taken on a bill belongs to that bill: cancelling the bill puts it right, together with the stock.

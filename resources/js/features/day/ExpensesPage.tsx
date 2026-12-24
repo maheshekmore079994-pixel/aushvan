@@ -9,10 +9,11 @@ import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/features/sales/api';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
+import { todayIso } from '@/lib/dates';
 import { formatMoney, parseRupees } from '@/lib/money';
 import { dayKeys, useExpenseCategories, useExpenses, type Expense, type ExpenseCategory } from './api';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIso();
 const monthStart = () => today().slice(0, 8) + '01';
 
 function explain(e: unknown, t: TFunction): string {

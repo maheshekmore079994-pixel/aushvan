@@ -13,6 +13,12 @@ final class ReportLabels
 
     public function __construct(private string $locale) {}
 
+    /** Whether any language has text for the key (a custom unit code or role name has none: show it as typed). */
+    public function has(string $key): bool
+    {
+        return ($this->find($this->locale, $key) ?? $this->find('en', $key)) !== null;
+    }
+
     public function get(string $key, array $replace = []): string
     {
         $text = $this->find($this->locale, $key) ?? $this->find('en', $key) ?? $key;

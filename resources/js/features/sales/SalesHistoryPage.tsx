@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Spinner } from '@/components/ui';
 import { formatMoney } from '@/lib/money';
+import { useIsNarrow } from '@/lib/screen';
 import { useSales } from './api';
 
 export function SalesHistoryPage() {
@@ -13,6 +14,7 @@ export function SalesHistoryPage() {
     const [date, setDate] = useState('');
     const [page, setPage] = useState(1);
     const sales = useSales(debounced, date, page);
+    const narrow = useIsNarrow();
 
     useEffect(() => {
         const timer = setTimeout(() => setDebounced(search.trim()), 250);
@@ -51,7 +53,39 @@ export function SalesHistoryPage() {
             {sales.isPending && <Spinner label={t('common.loading')} />}
             {sales.data && sales.data.data.length === 0 && <Card className="text-center text-lg font-semibold">{t('sales.none')}</Card>}
 
-            {sales.data && sales.data.data.length > 0 && (
+            {sales.data && sales.data.data.length > 0 && narrow && (
+                <ul className="flex flex-col gap-2">
+                    {sales.data.data.map((sale) => (
+                        <li key={sale.id}>
+                            <Link to={`/sales/${sale.id}`} className="block rounded-xl border border-line/70 bg-white p-3 shadow-card">
+                                <span className="flex items-start justify-between gap-3">
+                                    <span className={`font-semibold ${sale.status === 'cancelled' ? 'text-ink-soft line-through' : 'text-primary-dark'}`}>{sale.invoice_no}</span>
+                                    <span className="shrink-0 font-bold">{formatMoney(sale.total_paise)}</span>
+                                </span>
+                                <span className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                                    <span className="font-medium">{sale.buyer_name ?? t('pos.walk_in')}</span>
+                                    <span className="text-ink-soft">{time(sale.completed_at)}</span>
+                                </span>
+                                <span className="mt-2 flex flex-wrap gap-1">
+                                    {sale.status === 'cancelled' && <Badge tone="danger">{t('returns.status_cancelled')}</Badge>}
+                                    {sale.methods.map((method) => (
+                                        <Badge key={method} tone="success">
+                                            {t(`pay.${method}`)}
+                                        </Badge>
+                                    ))}
+                                    {sale.credit_paise > 0 && (
+                                        <Badge tone="warning">
+                                            {t('bill.udhar')} {formatMoney(sale.credit_paise)}
+                                        </Badge>
+                                    )}
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {sales.data && sales.data.data.length > 0 && !narrow && (
                 <Card className="overflow-x-auto p-0">
                     <table className="w-full min-w-[640px] text-left">
                         <thead className="border-b border-line bg-surface text-sm text-ink-soft">

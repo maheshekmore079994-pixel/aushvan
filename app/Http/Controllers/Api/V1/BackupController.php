@@ -12,6 +12,7 @@ use App\Models\Backup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -109,6 +110,9 @@ class BackupController extends Controller
             throw new BusinessRuleException('restore_safety_failed', 'The current data could not be saved first; nothing was restored.', ['error' => $safety->error]);
         }
         $result = $restorer->restore($file);
+        // The users, passwords and roles are the backup's now: every browser and phone signs in again.
+        DB::table('sessions')->delete();
+        DB::table('personal_access_tokens')->delete();
         Audit::log('backup.restored', $backup, new: ['file' => $backup->file_name, 'counts' => $result['counts']], userId: $user->id, storeId: $user->store_id);
 
         return response()->json(['restored' => true, 'tables' => $result['tables'], 'counts' => $result['counts'], 'safety_backup' => $safety->file_name]);

@@ -106,7 +106,14 @@ class ExpenseController extends Controller
             $request->merge(['name' => trim((string) $request->input('name'))]);
         }
         $data = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'min:1', 'max:100', Rule::unique('expense_categories', 'name')->where('store_id', $category->store_id)->ignore($category->id)],
+            'name' => ['sometimes', 'required', 'string', 'min:1', 'max:100', function (string $attribute, mixed $value, \Closure $fail) use ($category) {
+                // Same head in another letter case is the same head (the create path treats it so too).
+                $taken = ExpenseCategory::where('store_id', $category->store_id)->whereKeyNot($category->id)
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower((string) $value)])->exists();
+                if ($taken) {
+                    $fail(__('validation.unique', ['attribute' => 'name']));
+                }
+            }],
             'name_local' => ['nullable', 'string', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
         ]);

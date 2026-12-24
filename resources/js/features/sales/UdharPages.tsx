@@ -10,6 +10,7 @@ import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney, parseRupees } from '@/lib/money';
+import { useIsNarrow } from '@/lib/screen';
 import { PAYMENT_METHODS, saleKeys, useCustomer, useCustomers, type Customer, type LedgerEntry, type PaymentMethod } from './api';
 import { CustomerForm } from './CustomerPicker';
 
@@ -112,6 +113,7 @@ export function CustomerPage() {
     const [editing, setEditing] = useState(false);
     const [correcting, setCorrecting] = useState(false);
     const [reversing, setReversing] = useState<LedgerEntry | null>(null);
+    const narrow = useIsNarrow();
 
     if (customer.isError) return <Alert>{t('customers.not_found')}</Alert>;
     if (customer.isPending) return <Spinner label={t('common.loading')} shape="page" />;
@@ -167,6 +169,36 @@ export function CustomerPage() {
             <Card title={t('udhar.statement')} className="overflow-x-auto">
                 {c.entries.length === 0 ? (
                     <p className="text-ink-soft">{t('udhar.no_entries')}</p>
+                ) : narrow ? (
+                    <ul className="divide-y divide-line">
+                        {c.entries.map((entry) => (
+                            <li key={entry.id} className="flex items-start justify-between gap-3 py-2">
+                                <span className="min-w-0">
+                                    <span className="block font-medium">
+                                        {t(`udhar.entry.${entry.type}`, { defaultValue: entry.type })}
+                                        {entry.sale_id ? (
+                                            <Link to={`/sales/${entry.sale_id}`} className="ml-2 text-primary-dark underline print:no-underline">
+                                                {entry.note}
+                                            </Link>
+                                        ) : (
+                                            entry.note && <span className="ml-2 text-ink-soft">{entry.note}</span>
+                                        )}
+                                    </span>
+                                    <span className="block text-sm text-ink-soft">{day(entry.date)}</span>
+                                </span>
+                                <span className="shrink-0 text-right">
+                                    {entry.debit_paise > 0 && <span className="block font-semibold">+{formatMoney(entry.debit_paise, false)}</span>}
+                                    {entry.credit_paise > 0 && <span className="block font-semibold text-success-dark">−{formatMoney(entry.credit_paise, false)}</span>}
+                                    <span className="block text-sm text-ink-soft">
+                                        {t('udhar.balance')} {formatMoney(entry.balance_after_paise, false)}
+                                        {can('credit.reverse') && entry.reversible && (
+                                            <Button variant="ghost" className="ml-1 print:hidden" onClick={() => setReversing(entry)} aria-label={t('udhar.reverse_entry')} icon={<Undo2 className="size-4" aria-hidden />} />
+                                        )}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 ) : (
                     <table className="w-full min-w-[560px] text-left">
                         <thead className="border-b border-line text-sm text-ink-soft">

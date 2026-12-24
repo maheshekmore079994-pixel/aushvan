@@ -38,7 +38,9 @@ final class OpenDay
                 'opening_cash_paise' => $openingCashPaise,
             ])->refresh();
             // Bills made after last night's count belong to this drawer. (Before the very first day the float covers it.)
-            $adopted = $previous?->closed_at ? $this->book->adoptOrphans($session, $previous->closed_at) : 0;
+            // From the previous day's opening, not its closing: a payment stamped in the instant the day was closed
+            // (its lock queued behind the close) carries no day and would otherwise belong nowhere.
+            $adopted = $previous?->opened_at ? $this->book->adoptOrphans($session, $previous->opened_at) : 0;
             Audit::log('day.opened', $session, new: ['opening_cash_paise' => $openingCashPaise, 'adopted_payments' => $adopted]);
 
             return $session;

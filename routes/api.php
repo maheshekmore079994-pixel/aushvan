@@ -67,7 +67,7 @@ Route::prefix('v1')->group(function () {
         Route::get('catalog/options', [ProductController::class, 'options']);
         Route::get('products', [ProductController::class, 'index']);
         Route::get('products/similar', [ProductController::class, 'similar']);
-        Route::get('products/export', [ProductController::class, 'export'])->middleware('throttle:10,1');
+        Route::get('products/export', [ProductController::class, 'export'])->middleware(['can:products.export', 'throttle:10,1']);
         Route::get('products/import/template', [ProductController::class, 'importTemplate'])->middleware('can:'.Permission::PRODUCTS_MANAGE);
         Route::post('products/import', [ProductController::class, 'import'])->middleware(['can:'.Permission::PRODUCTS_MANAGE, 'throttle:10,1']);
         Route::get('products/labels', [ProductController::class, 'labels']);
@@ -75,7 +75,7 @@ Route::prefix('v1')->group(function () {
         Route::post('products/prices', [ProductController::class, 'updatePrices'])->middleware(['can:prices.manage', 'idempotent:required']);
         Route::get('products/{product}', [ProductController::class, 'show']);
         Route::post('products/{product}/barcode', [ProductController::class, 'makeBarcode'])
-            ->middleware('can:'.Permission::PRODUCTS_MANAGE);
+            ->middleware('can:products.edit,product'); // the pharmacist may label the medicines they manage
         Route::get('products/{product}/movements', [StockController::class, 'movements']);
         Route::post('products', [ProductController::class, 'store'])->middleware('idempotent'); // ProductRequest authorises
         Route::put('products/{product}', [ProductController::class, 'update']);
@@ -95,14 +95,18 @@ Route::prefix('v1')->group(function () {
             Route::get('pos/pharmacists', [SaleController::class, 'pharmacists']);
             Route::post('sales/preview', [SaleController::class, 'preview']);
             Route::post('sales', [SaleController::class, 'store']); // repeat-safe through the cart's own id
-            Route::get('sales', [SaleController::class, 'index']);
-            Route::get('sales/{sale}', [SaleController::class, 'show']);
-            Route::get('returns/{saleReturn}', [SaleReturnController::class, 'show']);
             // Bills on hold: any counter may resume any held bill of the shop.
             Route::get('held-bills', [HeldBillController::class, 'index']);
             Route::post('held-bills', [HeldBillController::class, 'store']);
             Route::get('held-bills/{heldBill}', [HeldBillController::class, 'show']);
             Route::delete('held-bills/{heldBill}', [HeldBillController::class, 'destroy']);
+        });
+
+        // Reading bills and credit notes: whoever bills or takes goods back (Gate `sales.view`).
+        Route::middleware('can:sales.view')->group(function () {
+            Route::get('sales', [SaleController::class, 'index']);
+            Route::get('sales/{sale}', [SaleController::class, 'show']);
+            Route::get('returns/{saleReturn}', [SaleReturnController::class, 'show']);
         });
 
         // Taking goods back and cancelling a wrong bill (both repeat-safe through the Idempotency-Key).

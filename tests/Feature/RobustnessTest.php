@@ -240,8 +240,8 @@ class RobustnessTest extends TestCase
             ->assertOk()->assertJsonPath('errors.0.code', 'product_unavailable')->assertJsonPath('errors.0.product', null)->assertJsonCount(0, 'lines');
         $this->sell([['product_id' => $mySoap->id, 'qty' => 1, 'batch_id' => $theirBatch->id]], $this->cash(5000))
             ->assertStatus(409)->assertJsonPath('code', 'insufficient_stock');
-        $this->sell([['product_id' => $mySoap->id, 'qty' => 1]], ['customer_id' => $theirCustomer->id])->assertNotFound();
-        $this->sell([['product_id' => $mySoap->id, 'qty' => 1]], ['customer_id' => $theirCustomer->id] + $this->cash(5000))->assertNotFound();
+        $this->sell([['product_id' => $mySoap->id, 'qty' => 1]], ['customer_id' => $theirCustomer->id])->assertStatus(409)->assertJsonPath('code', 'customer_unavailable');
+        $this->sell([['product_id' => $mySoap->id, 'qty' => 1]], ['customer_id' => $theirCustomer->id] + $this->cash(5000))->assertStatus(409)->assertJsonPath('code', 'customer_unavailable');
         $this->sell([['product_id' => $myMox->id, 'qty' => 1]], $this->cash(3000) + $rx + ['pharmacist' => ['user_id' => $theirPharmacist->id, 'pin' => '4321']])
             ->assertStatus(409)->assertJsonPath('code', 'pharmacist_required');
         $this->getJson('/api/v1/pos/pharmacists')->assertJsonCount(0, 'data');
@@ -400,7 +400,7 @@ class RobustnessTest extends TestCase
         // Cost and profit stay hidden wherever a cashier can look.
         $this->getJson("/api/v1/products/{$soap->id}")->assertOk()->assertJsonMissingPath('batches.0.cost_paise');
         $this->getJson('/api/v1/stock/summary')->assertOk()->assertJsonMissingPath('stock_value_paise')->assertJsonMissingPath('ledger_mismatches');
-        $this->assertStringNotContainsStringIgnoringCase('cost', $this->get('/api/v1/products/export')->assertOk()->streamedContent());
+        $this->get('/api/v1/products/export')->assertForbidden(); // the product file is for whoever manages products or reads reports
 
         $this->assertSame(20, $batch->refresh()->qty_sellable);
         $this->assertSame(5000, $soap->refresh()->selling_price_paise);

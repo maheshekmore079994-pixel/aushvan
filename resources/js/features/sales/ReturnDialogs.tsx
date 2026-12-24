@@ -8,6 +8,7 @@ import { useToast } from '@/components/toast';
 import { useSession } from '@/features/auth/session';
 import { productKeys, useUnitLabel } from '@/features/products/api';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
+import { todayIso } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { PAYMENT_METHODS, saleKeys, type Bill, type CreditNote, type PaymentMethod, type RefundMode, type ReturnBucket, type ReturnPreview } from './api';
 import { QtyBox } from './PosPage';
@@ -42,7 +43,7 @@ function ReturnForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
     const returnable = bill.items.filter((item) => item.qty - item.returned_qty > 0);
     // A medicine line carries its schedule (even "NONE"); general goods carry none.
     const isMedicine = (item: Bill['items'][number]) => item.schedule_code !== null;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const isExpired = (item: Bill['items'][number]) => item.expiry_date !== null && item.expiry_date < today;
     /** "Crocin 500 Tablet · Batch B1 · strip": tells two lines of one product apart. */
     const lineName = (item: Bill['items'][number]) => [item.product_name, item.batch_no && `${t('stock.batch_no')} ${item.batch_no}`, unit(item.unit_code, 1)].filter(Boolean).join(' · ');
@@ -58,6 +59,9 @@ function ReturnForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
     const [local, setLocal] = useState<string | null>(null);
     // One key for this dialog: a retry after "no answer" cannot make a second return.
     const [key] = useState(newIdempotencyKey);
+    // After "no answer" the same request may be repeated safely, but a changed one would be answered with the first
+    // credit note (the key is compared, not the body) — so the form is frozen until the answer arrives.
+    const [unsure, setUnsure] = useState(false);
 
     const chosen = useMemo(() => Object.entries(lines).filter(([, l]) => l.qty > 0).map(([n, l]) => ({ line_no: Number(n), qty: l.qty, bucket: l.bucket })), [lines]);
     const asked = JSON.stringify(chosen);
@@ -122,13 +126,14 @@ function ReturnForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
             onClose();
             navigate(`/returns/${note.id}`);
         } catch (e) {
+            if (e instanceof NetworkError) setUnsure(true);
             setError(e);
         } finally {
             setBusy(false);
         }
     }
 
-    const message = local ?? errorText(t, error);
+    const message = local ?? (unsure && error instanceof NetworkError ? t('returns.unsure') : errorText(t, error));
 
     return (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
@@ -144,7 +149,7 @@ function ReturnForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
                     return (
                         <li key={item.line_no} className={`rounded-lg border p-3 ${line ? 'border-primary bg-primary-soft/30' : 'border-line'}`}>
                             <label className="flex cursor-pointer items-start gap-3">
-                                <input type="checkbox" className="mt-1 size-5 accent-primary" checked={!!line} onChange={(e) => toggle(item, e.target.checked)} aria-label={lineName(item)} data-autofocus={item === returnable[0] ? true : undefined} />
+                                <input type="checkbox" className="mt-1 size-5 accent-primary" checked={!!line} disabled={unsure} onChange={(e) => toggle(item, e.target.checked)} aria-label={lineName(item)} data-autofocus={item === returnable[0] ? true : undefined} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block font-semibold">{item.product_name}</span>
                                     <span className="block text-sm text-ink-soft">
@@ -158,12 +163,13 @@ function ReturnForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
                                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
                                     <label className="flex items-center gap-2">
                                         <span className="text-sm font-medium">{t('returns.qty_back')}</span>
-                                        <QtyBox label={`${t('returns.qty_back')} ${lineName(item)}`} value={line.qty} max={left} onChange={(qty) => setLine(item.line_no, { qty })} className="min-h-10 w-20 rounded-md border border-line text-center text-lg font-bold" />
+                                        <QtyBox label={`${t('returns.qty_back')} ${lineName(item)}`} value={line.qty} max={left} disabled={unsure} onChange={(qty) => setLine(item.line_no, { qty })} className="min-h-10 w-20 rounded-md border border-line text-center text-lg font-bold" />
                                         <span className="text-sm text-ink-soft">{t('returns.of_sold', { qty: left, unit: unit(item.unit_code, left) })}</span>
                                     </label>
                                     <SelectField
                                         label={t('returns.bucket')}
                                         value={line.bucket}
+                                        disabled={unsure}
                                         onChange={(v) => setLine(item.line_no, { bucket: v as ReturnBucket })}
                                         help={medicine && !canRestockMedicine ? t('returns.medicine_note') : undefined}
                                         options={[
@@ -178,28 +184,31 @@ function ReturnForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
                 })}
             </ul>
 
-            <TextField label={t('returns.reason')} value={reason} onChange={setReason} required maxLength={300} />
+            <TextField label={t('returns.reason')} value={reason} onChange={setReason} required maxLength={300} disabled={unsure} />
 
             <fieldset>
                 <legend className="mb-1 text-sm font-medium">{t('returns.refund_mode_question')}</legend>
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <label className={`flex flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${mode === 'refund' ? 'border-primary bg-primary-soft' : 'border-line'}`}>
-                        <input type="radio" name="mode" className="size-4 accent-primary" checked={mode === 'refund'} onChange={() => setMode('refund')} />
+                        <input type="radio" name="mode" className="size-4 accent-primary" checked={mode === 'refund'} disabled={unsure} onChange={() => setMode('refund')} />
                         {t('returns.refund')}
                     </label>
                     {bill.customer && bill.customer.balance_paise > 0 && (
                         <label className={`flex flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${mode === 'account_credit' ? 'border-primary bg-primary-soft' : 'border-line'}`}>
-                            <input type="radio" name="mode" className="size-4 accent-primary" checked={mode === 'account_credit'} onChange={() => setMode('account_credit')} />
+                            <input type="radio" name="mode" className="size-4 accent-primary" checked={mode === 'account_credit'} disabled={unsure} onChange={() => setMode('account_credit')} />
                             {t('returns.account_credit', { amount: formatMoney(Math.max(bill.customer.balance_paise, 0)) })}
                         </label>
                     )}
                 </div>
             </fieldset>
+            {mode === 'refund' && priced && priced.totals.refundable_cash_paise < total && (
+                <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm">{t('returns.split_note', { cash: formatMoney(priced.totals.refundable_cash_paise), udhar: formatMoney(total - priced.totals.refundable_cash_paise) })}</p>
+            )}
 
             {mode === 'refund' && (
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <SelectField label={t('returns.method')} value={method} onChange={(v) => setMethod(v as PaymentMethod)} options={PAYMENT_METHODS.map((m) => ({ value: m, label: t(`pay.${m}`) }))} />
-                    {method !== 'cash' && <TextField label={t('returns.reference')} value={reference} onChange={setReference} optional={t('common.optional')} maxLength={50} />}
+                    <SelectField label={t('returns.method')} value={method} disabled={unsure} onChange={(v) => setMethod(v as PaymentMethod)} options={PAYMENT_METHODS.map((m) => ({ value: m, label: t(`pay.${m}`) }))} />
+                    {method !== 'cash' && <TextField label={t('returns.reference')} value={reference} onChange={setReference} optional={t('common.optional')} maxLength={50} disabled={unsure} />}
                 </div>
             )}
 

@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 /**
  * Uploads: product photo, supplier invoice photo/scan, prescription photo. Who may attach or remove follows the
  * owner: a product photo needs the product's own manage permission, an invoice needs purchases.manage, a
- * prescription photo needs sales.create. Files are served through a signed link (`files.show`).
+ * prescription photo needs sales.create to add and medicines.manage to remove. Files are served through a signed link (`files.show`).
  */
 class AttachmentController extends Controller
 {
@@ -47,7 +47,7 @@ class AttachmentController extends Controller
     public function destroy(Request $request, Attachment $attachment, FileStore $files): Response
     {
         abort_unless($attachment->store_id === $request->user()->store_id, 404);
-        $owner = $this->owner($request->user(), $attachment->kind, $attachment->owner_id);
+        $owner = $this->owner($request->user(), $attachment->kind, $attachment->owner_id, removing: true);
 
         $files->delete($attachment);
         Audit::log('attachment.removed', $owner, ['kind' => $attachment->kind, 'attachment_id' => $attachment->id], null);
@@ -71,7 +71,7 @@ class AttachmentController extends Controller
     }
 
     /** Finds the owner in the user's shop and checks the permission that goes with the kind (403 / 404). */
-    private function owner(User $user, string $kind, int $ownerId): Model
+    private function owner(User $user, string $kind, int $ownerId, bool $removing = false): Model
     {
         switch ($kind) {
             case Attachment::PRODUCT_PHOTO:
@@ -84,9 +84,12 @@ class AttachmentController extends Controller
 
                 return $user->can(Permission::PURCHASES_MANAGE) ? $purchase : abort(403);
             default:
+                // A prescription photo is a Schedule H / H1 record: whoever bills may add one; only whoever keeps the
+                // medicine records (the pharmacist or the owner) may remove one. Viewing rights never allow writes.
                 $prescription = Prescription::where('store_id', $user->store_id)->findOrFail($ownerId);
+                $allowed = $removing ? $user->can(Permission::MEDICINES_MANAGE) : $user->can(Permission::SALES_CREATE);
 
-                return $user->can(Permission::SALES_CREATE) || $user->can(Permission::PRESCRIPTIONS_VIEW) ? $prescription : abort(403);
+                return $allowed ? $prescription : abort(403);
         }
     }
 }

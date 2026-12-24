@@ -103,7 +103,7 @@ class PosExtrasTest extends TestCase
             ->assertJsonPath('items.0.gross_paise', 9000);
         // The product's own price is untouched: the change was for this bill only.
         $this->assertSame(4900, $this->soap->fresh()->selling_price_paise);
-        $this->assertSame(18, $this->soap->fresh()->batches()->sum('qty_sellable'));
+        $this->assertSame(18, (int) $this->soap->fresh()->batches()->sum('qty_sellable')); // MariaDB sums to a string
     }
 
     public function test_a_price_of_zero_or_a_fraction_is_refused_by_validation(): void

@@ -150,7 +150,7 @@ All four checks (backend tests, frontend tests, type check, pint) must pass befo
 - `app/Domain/Catalog/` — ProductQuery (stock subqueries that run on MySQL and SQLite), ProductPresenter, Barcode.
 - `app/Exceptions/BusinessRuleException.php` — throw for a rule refusal; answered as HTTP 409 with a `code` the screens translate under `errors.<code>`.
 - `app/Actions/` — one class per business operation, each owning its transaction (SetUpShop, SaveProduct, AddOpeningStock, AdjustStock, CompleteSale, ReceiveCustomerPayment).
-- `app/Http/Controllers/Api/V1/`, `app/Http/Requests/`, `app/Http/Middleware/` (`idempotent`, `active`).
+- `app/Http/Controllers/Api/V1/`, `app/Http/Requests/`, `app/Http/Middleware/` (`idempotent`, `active`, `SecurityHeaders` on every answer, `TrustConfiguredProxies` reading `TRUSTED_PROXIES`).
 - `app/Enums/Permission.php` — every permission name; `RoleName.php` — default role permissions.
 - `resources/js/` — `app.tsx` (routes), `features/<module>/`, `components/ui.tsx`, `lib/` (api, money, i18n, screen), `locales/{en,mr,hi}.json`.
 - `resources/js/components/Mascot.tsx` — Ashu, the mascot (D-066: original SVG, no third-party art) (moods: hello, happy, empty, sad). `Spinner` in `ui.tsx` draws skeletons (`shape`), `EmptyState` shows the mascot. Motion classes live in `app.css`.

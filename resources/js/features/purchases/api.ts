@@ -1,6 +1,7 @@
 import type { Attachment } from '@/components/Attachments';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { parseRupees } from '@/lib/money';
 import type { PaymentMethod } from '@/features/sales/api';
 
 export type SupplierKind = 'distributor' | 'wholesaler' | 'manufacturer' | 'other';
@@ -180,7 +181,7 @@ export type Lot = {
     expired: boolean;
     qty_sellable: number;
     qty_unsellable: number;
-    cost_rate: string;
+    cost_rate?: string; // only for users with stock.view_cost
     supplier_id: number | null;
     base_unit: string;
     pack_size: number;
@@ -210,7 +211,7 @@ export const purchaseKeys = {
 
 /** What the server needs to price or save the lines. */
 export function linePayload(lines: DraftLine[]) {
-    const paise = (rupees: string) => (rupees.trim() === '' ? null : Math.round(Number(rupees) * 100));
+    const paise = (rupees: string) => parseRupees(rupees); // null for an empty or unreadable box; the server refuses what is left
     return lines.map((line) => ({
         product_id: line.product_id,
         unit: line.unit,

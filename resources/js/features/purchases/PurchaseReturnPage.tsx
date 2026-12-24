@@ -44,7 +44,9 @@ export function PurchaseReturnPage() {
         if (supplierId === null && lot.supplier_id) setSupplierId(lot.supplier_id);
     };
     const update = (id: number, patch: Partial<ChosenLine>) => setLines(lines.map((l) => (l.lot.id === id ? { ...l, ...patch } : l)));
-    const estimate = lines.reduce((sum, l) => sum + (/^\d+$/.test(l.qty) ? Math.round(Number(l.lot.cost_rate) * Number(l.qty)) : 0), 0);
+    // The cost rate is sent only to users who may see cost; without it the screen shows no estimate.
+    const showEstimate = lines.length > 0 && lines.every((l) => l.lot.cost_rate !== undefined);
+    const estimate = lines.reduce((sum, l) => sum + (/^\d+$/.test(l.qty) && l.lot.cost_rate !== undefined ? Math.round(Number(l.lot.cost_rate) * Number(l.qty)) : 0), 0);
 
     async function submit() {
         if (supplierId === null) return setMessage(t('purchases.choose_supplier'));
@@ -171,7 +173,7 @@ export function PurchaseReturnPage() {
                             </li>
                         ))}
                     </ul>
-                    {lines.length > 0 && <p className="mt-2 text-sm text-ink-soft">{t('purchases.return_estimate', { amount: formatMoney(estimate) })}</p>}
+                    {showEstimate && <p className="mt-2 text-sm text-ink-soft">{t('purchases.return_estimate', { amount: formatMoney(estimate) })}</p>}
 
                     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
                         <TextField label={t('stock.reason')} value={reason} onChange={setReason} placeholder={t('purchases.return_reason_placeholder')} maxLength={300} disabled={unsure} />

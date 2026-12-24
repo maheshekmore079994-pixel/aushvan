@@ -70,6 +70,11 @@ class UserController extends Controller
             $before = $this->auditValues($user);
             $user->update($this->attributes($data));
             $user->syncRoles($data['roles']);
+            if (! empty($data['password']) || ! $data['is_active']) {
+                // A new password or a switched-off login ends every phone / desktop sign-in too (browser sessions
+                // already end on their own): a lost phone is shut out by changing the password.
+                $user->tokens()->delete();
+            }
             $after = $this->auditValues($user->refresh());
 
             Audit::log('users.updated', $user, $before, $after + [

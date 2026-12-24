@@ -139,7 +139,7 @@ export function BulkPricesPage() {
             <PageHeader title={t('prices.title')} subtitle={t('prices.intro')} />
             <div className="grid gap-3 sm:grid-cols-[1fr_12rem_14rem]">
                 <SearchBox value={search} onChange={setSearch} label={t('products.search')} />
-                <SelectField label={t('products.type')} value={type} onChange={setType} options={[{ value: '', label: t('products.all_types') }, { value: 'medical', label: t('products.type.medical') }, { value: 'general', label: t('products.type.general') }]} />
+                <SelectField label={t('products.kind')} value={type} onChange={setType} options={[{ value: '', label: t('products.all_types') }, { value: 'medical', label: t('products.type.medical') }, { value: 'general', label: t('products.type.general') }]} />
                 <SelectField label={t('products.category')} value={category} onChange={setCategory} options={[{ value: '', label: t('products.all_types') }, ...(options.data?.categories ?? []).map((c) => ({ value: String(c.id), label: c.name }))]} />
             </div>
 

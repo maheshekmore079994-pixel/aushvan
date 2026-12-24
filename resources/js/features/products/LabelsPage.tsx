@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, CheckField, EmptyState, PageHeader, SelectField } from '@/components/ui';
+import { QtyBox } from '@/features/sales/PosPage';
 import { api, ApiError } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { formatExpiry } from '@/lib/qty';
@@ -202,11 +203,11 @@ export function LabelsPage() {
                                                 <button type="button" className="flex size-10 items-center justify-center" onClick={() => setCount(product.id, counts[product.id] - 1)} aria-label={t('pos.less')}>
                                                     <Minus className="size-4" aria-hidden />
                                                 </button>
-                                                <input
-                                                    inputMode="numeric"
-                                                    aria-label={t('labels.count_for', { name: product.name })}
+                                                <QtyBox
+                                                    label={t('labels.count_for', { name: product.name })}
                                                     value={counts[product.id]}
-                                                    onChange={(e) => setCount(product.id, Number(e.target.value.replace(/\D/g, '')) || 1)}
+                                                    max={500}
+                                                    onChange={(count) => setCount(product.id, count)}
                                                     className="w-12 bg-transparent text-center font-semibold focus:outline-none"
                                                 />
                                                 <button type="button" className="flex size-10 items-center justify-center" onClick={() => setCount(product.id, counts[product.id] + 1)} aria-label={t('pos.more')}>

@@ -19,6 +19,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
+    /** A bcrypt hash of nothing anyone types, checked when the username is unknown (keeps the timing equal). */
+    private const NOBODY_HASH = '$2y$12$7Wh5Q0bu0N..yZ1jr5Vg9OkOJnejvFFL7/vaNI9/pCXl9Y1t5gxAi';
+
     /** Public: tells the screen whether to show first-run setup or login. */
     public function status(): JsonResponse
     {
@@ -118,8 +121,10 @@ class AuthController extends Controller
 
         $user = User::where('username', $username)->first();
 
-        // Same answer for unknown user, wrong password and disabled user.
-        if ($user === null || ! $user->is_active || ! Hash::check($data['password'], $user->password)) {
+        // Same answer — and the same time taken — for unknown user, wrong password and disabled user, so a
+        // username cannot be guessed from a faster refusal.
+        $hash = $user?->password ?? self::NOBODY_HASH;
+        if (! Hash::check($data['password'], $hash) || $user === null || ! $user->is_active) {
             RateLimiter::hit($throttleKey, 60);
             Audit::log('auth.login_failed', $user, new: ['username' => $username], userId: $user?->id, storeId: $user?->store_id);
 

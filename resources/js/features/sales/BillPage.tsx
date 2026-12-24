@@ -80,7 +80,7 @@ export function BillPage() {
             {bill.data.prescription && (can('sales.create') || can('prescriptions.view')) && (
                 <section className="w-full max-w-md rounded-lg border border-line bg-white p-4 print:hidden">
                     <h2 className="mb-2 font-semibold">{t('attach.prescription')}</h2>
-                    <Attachments kind="prescription_photo" ownerId={bill.data.prescription.id} items={bill.data.prescription.attachments} invalidate={[['sales', 'bill', id]]} canEdit={can('sales.create')} />
+                    <Attachments kind="prescription_photo" ownerId={bill.data.prescription.id} items={bill.data.prescription.attachments} invalidate={[['sales', 'bill', id]]} canEdit={can('sales.create')} canRemove={can('medicines.manage')} />
                 </section>
             )}
             {bill.data.returns.length > 0 && (

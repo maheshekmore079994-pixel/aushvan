@@ -6,6 +6,7 @@ use App\Actions\AddOpeningStock;
 use App\Actions\SaveProduct;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\ShopClock;
+use App\Enums\Permission;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Category;
 use App\Models\DrugSchedule;
@@ -61,9 +62,14 @@ final class ProductImporter
         $seenNames = [];
         $seenBarcodes = [];
         $out = [];
+        $mayOpenStock = $user->can(Permission::STOCK_ADJUST);
         foreach ($rows as $line => $row) {
             $problems = [];
-            $this->prepare($row, $lookups, $problems, $seenNames, $seenBarcodes);
+            $prepared = $this->prepare($row, $lookups, $problems, $seenNames, $seenBarcodes);
+            if ($prepared !== null && $prepared['opening'] !== null && ! $mayOpenStock) {
+                // The same permission the Opening stock screen needs: a file is not a way around it.
+                $problems[] = 'Opening qty needs the stock-adjust permission. Leave it empty and add the stock from the product screen.';
+            }
             $out[] = [
                 'line' => $line,
                 'name' => $row['Name'] ?? '',
@@ -188,7 +194,7 @@ final class ProductImporter
             'taxes' => TaxRate::where('is_active', true)->get()->keyBy(fn (TaxRate $t) => mb_strtolower($t->name)),
             'schedules' => DrugSchedule::where('is_enabled', true)->get()->keyBy(fn (DrugSchedule $s) => mb_strtoupper($s->code)),
             'categories' => Category::where('store_id', $storeId)->get()->keyBy(fn (Category $c) => mb_strtolower($c->name)),
-            'names' => Product::where('store_id', $storeId)->pluck('name')->map(fn ($n) => self::nameKey($n))->flip()->all(),
+            'names' => Product::where('store_id', $storeId)->pluck('name')->map(fn ($n) => SaveProduct::nameKey($n))->flip()->all(),
             'barcodes' => ProductBarcode::where('store_id', $storeId)->pluck('barcode')->flip()->all(),
             'store_id' => $storeId,
         ];
@@ -213,11 +219,18 @@ final class ProductImporter
             $problems[] = 'Type must be "medical" or "general".';
         }
 
+        // The same limits as the product screen (ProductRequest), so an imported row is one the screen could have saved.
+        foreach (['Local name' => 150, 'Brand' => 100, 'Manufacturer' => 150, 'Rack' => 50, 'Generic name' => 200, 'Strength' => 50] as $column => $max) {
+            if (mb_strlen($get($column)) > $max) {
+                $problems[] = "{$column} is too long (up to {$max} characters).";
+            }
+        }
+
         $name = $get('Name');
         if ($name === '' || mb_strlen($name) > 150) {
             $problems[] = 'Name is required (up to 150 characters).';
         } else {
-            $key = self::nameKey($name);
+            $key = SaveProduct::nameKey($name);
             if (isset($lookups['names'][$key])) {
                 $problems[] = "\"{$name}\" is already in the shop. The import adds products; it does not change them.";
             } elseif (isset($seenNames[$key])) {
@@ -345,7 +358,7 @@ final class ProductImporter
         if ($problems !== []) {
             return null;
         }
-        $seenNames[self::nameKey($name)] = count($seenNames) + 2; // informational: first line seen (approximate when rows were skipped)
+        $seenNames[SaveProduct::nameKey($name)] = count($seenNames) + 2; // informational: first line seen (approximate when rows were skipped)
         foreach ($barcodes as $b) {
             $seenBarcodes[$b['barcode']] = count($seenBarcodes) + 2;
         }
@@ -421,10 +434,5 @@ final class ProductImporter
         }
 
         return null;
-    }
-
-    private static function nameKey(string $name): string
-    {
-        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)));
     }
 }

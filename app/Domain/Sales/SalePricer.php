@@ -114,16 +114,24 @@ final class SalePricer
             }
 
             $schedule = $product->medicine?->schedule;
+            if ($schedule !== null && ! $schedule->is_enabled) {
+                // A schedule the owner switched off (a licence the shop no longer holds) stops its medicines at the counter.
+                $fail('schedule_disabled', ['schedule' => $schedule->code]);
+
+                continue;
+            }
             $requires['prescription'] = $requires['prescription'] || (bool) $schedule?->requires_prescription;
             $requires['pharmacist'] = $requires['pharmacist'] || (bool) $schedule?->requires_pharmacist;
 
             // A price typed at the counter (permission checked by the controller) replaces the batch's selling
-            // price for this bill only, and is never more than the MRP printed on the pack.
+            // price for this bill only, and is never more than the MRP printed on the pack. A medicine whose batch
+            // has no MRP recorded is capped at the batch's own selling price instead (never unbounded).
             $typedPrice = isset($item['price_paise']) ? (int) $item['price_paise'] : null;
             if ($typedPrice !== null) {
-                $tooHigh = collect($plan)->first(fn (array $step) => $step[0]->mrp_paise > 0 && $typedPrice > $step[0]->mrp_paise);
+                $cap = fn (StockBatch $batch): int => $batch->mrp_paise > 0 ? $batch->mrp_paise : ($product->type === Product::TYPE_MEDICAL ? $batch->selling_price_paise : 0);
+                $tooHigh = collect($plan)->first(fn (array $step) => $cap($step[0]) > 0 && $typedPrice > $cap($step[0]));
                 if ($tooHigh !== null) {
-                    $fail('price_above_mrp', ['mrp_paise' => $tooHigh[0]->mrp_paise]);
+                    $fail('price_above_mrp', ['mrp_paise' => $cap($tooHigh[0])]);
 
                     continue;
                 }

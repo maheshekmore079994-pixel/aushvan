@@ -121,7 +121,9 @@ payments" reflects it. Cash payments reduce the day's expected cash.
    to sellable stock.
 4. Choose refund: pay back now (cash/UPI/card/bank), or take it off the udhar balance when the bill has a
    customer account. (Built 2026-11-19, D-051. "Keep as advance" is not a separate choice: an exchange is this
-   return, then a new sale.)
+   return, then a new sale.) **Pay back now never pays out more than was actually paid on that bill** (earlier
+   cash-backs on it count): on a part-paid udhar bill the rest comes off the udhar balance, the dialog says so
+   before saving and the credit note shows "Cash back" and "Off udhar" separately (D-079, 2026-12-25).
 5. One transaction: return document (credit note number), stock movements (+ to chosen bucket), payment
    (out) or ledger credit. The original bill is untouched and shows "Returned: qty".
 

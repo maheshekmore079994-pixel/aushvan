@@ -63,12 +63,15 @@ final class ReportExporter
             $lines[] = $labels->get('reports.period', ['from' => self::date($f['from']), 'to' => self::date($f['to'])]);
         }
         if (isset($f['days'])) {
-            $lines[] = $labels->get('reports.days_n', ['count' => $f['days']]);
+            $lines[] = $labels->get((int) $f['days'] === 1 ? 'reports.days_n_one' : 'reports.days_n_other', ['count' => $f['days']]);
         }
         if (! empty($f['type'])) {
             $lines[] = $labels->get('products.type.'.$f['type']);
         }
         $lines[] = $labels->get('reports.made_on', ['when' => now(config('shop.timezone'))->format('d-m-Y H:i')]);
+        if (! empty($report['truncated'])) {
+            $lines[] = $labels->get('reports.truncated', ['count' => count($report['rows'])]); // the totals still cover the whole period
+        }
 
         return $lines;
     }
@@ -115,7 +118,7 @@ final class ReportExporter
                 $column['type'] === 'percent' => self::percent((string) $value),
                 $column['type'] === 'date' => self::date($value),
                 $column['type'] === 'datetime' => Carbon::parse($value)->timezone(config('shop.timezone'))->format('d-m-Y H:i'),
-                $column['type'] === 'label' => $labels->get($column['prefix'].'.'.$value),
+                $column['type'] === 'label' => $labels->has($column['prefix'].'.'.$value) ? $labels->get($column['prefix'].'.'.$value) : (string) $value,
                 default => (string) $value,
             };
         }

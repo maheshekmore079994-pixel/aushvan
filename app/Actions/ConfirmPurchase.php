@@ -53,6 +53,8 @@ final class ConfirmPurchase
 
             $store = $user->store;
             $purchaseNo = $this->numbers->next($store->id, 'purchase', 'P');
+            // Supplier before products: the same order every supplier action takes, so two confirms cannot deadlock.
+            $supplier = $purchase->supplier()->lockForUpdate()->firstOrFail();
 
             foreach ($items as $item) {
                 /** @var PurchaseItem $item */
@@ -62,6 +64,14 @@ final class ConfirmPurchase
                 $product = Product::with('units')->whereKey($item->product_id)->lockForUpdate()->first();
                 if ($product === null || ! $product->is_active) {
                     throw new BusinessRuleException('product_missing', 'A product on this purchase is no longer available.', ['line' => $item->line_no]);
+                }
+                // The pricer checked these against the product as it was when the draft was saved; a general item
+                // corrected to a medicine since then must not become an untraceable batch with no expiry.
+                if ($product->tracks_batch && $item->batch_no === null) {
+                    throw new BusinessRuleException('batch_required', 'A batch number is needed for this medicine.', ['line' => $item->line_no]);
+                }
+                if ($product->tracks_expiry && $item->expiry_date === null) {
+                    throw new BusinessRuleException('expiry_required', 'An expiry date is needed for this medicine.', ['line' => $item->line_no]);
                 }
                 $selling = $item->selling_price_paise ?? min($product->selling_price_paise ?: $item->mrp_paise, $item->mrp_paise ?: PHP_INT_MAX);
 
@@ -93,7 +103,6 @@ final class ConfirmPurchase
                 'status' => Purchase::CONFIRMED,
             ]);
 
-            $supplier = $purchase->supplier()->lockForUpdate()->firstOrFail();
             if ($purchase->total_paise > 0) { // free samples alone owe the supplier nothing
                 $this->suppliers->post($supplier, 'purchase', $purchase->total_paise, 0, $purchase, $user->id, $purchaseNo.($purchase->supplier_invoice_no ? ' / '.$purchase->supplier_invoice_no : ''));
             }

@@ -21,14 +21,18 @@ final class PaySupplier
     public function handle(User $user, Supplier $supplier, int $amountPaise, string $method, ?string $reference = null, ?string $note = null, ?Purchase $purchase = null): Payment
     {
         return DB::transaction(function () use ($user, $supplier, $amountPaise, $method, $reference, $note, $purchase) {
+            $supplier = Supplier::whereKey($supplier->id)->lockForUpdate()->firstOrFail();
             if ($purchase !== null) {
                 $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
                 if ($purchase->supplier_id !== $supplier->id || $purchase->status !== Purchase::CONFIRMED) {
                     throw new BusinessRuleException('purchase_not_payable', 'This purchase cannot take a payment.');
                 }
-                if ($purchase->paid_paise + $amountPaise > $purchase->total_paise) {
+                // What the bill still shows as due, capped at what the shop owes the supplier at all: a debit note
+                // (goods sent back) already reduced the balance, and paying the bill's figure would pay twice.
+                $due = min($purchase->total_paise - $purchase->paid_paise, max(0, $supplier->balance_paise));
+                if ($amountPaise > $due) {
                     throw new BusinessRuleException('overpaid', 'The payment is more than what is left on this purchase.', [
-                        'due_paise' => $purchase->total_paise - $purchase->paid_paise,
+                        'due_paise' => $due,
                     ]);
                 }
             }

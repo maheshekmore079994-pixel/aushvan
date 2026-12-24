@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\ReturnToSupplier;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Shared\ShopClock;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\PurchaseReturn;
@@ -38,8 +39,9 @@ class PurchaseReturnController extends Controller
             $query->where(fn ($q) => $q->whereHas('product', fn ($p) => $p->where('search_text', 'like', $like))->orWhereRaw('LOWER(batch_no) LIKE ?', [$like]));
         }
         $batches = $query->orderBy('expiry_date')->limit(50)->get();
+        $showCost = $request->user()->can(Permission::STOCK_VIEW_COST);
 
-        return response()->json(['data' => $batches->map(fn (StockBatch $b) => [
+        return response()->json(['data' => $batches->map(fn (StockBatch $b) => ($showCost ? ['cost_rate' => (string) $b->cost_rate] : []) + [
             'id' => $b->id,
             'product_id' => $b->product_id,
             'product_name' => $b->product->name,
@@ -48,7 +50,6 @@ class PurchaseReturnController extends Controller
             'expired' => $b->isExpired(),
             'qty_sellable' => $b->qty_sellable,
             'qty_unsellable' => $b->qty_unsellable,
-            'cost_rate' => (string) $b->cost_rate,
             'supplier_id' => $b->supplier_id,
             'base_unit' => $b->product->baseUnit()->unit->code,
             'pack_size' => $b->product->pricingUnit()->factor_to_base,

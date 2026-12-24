@@ -42,7 +42,7 @@ class HeldBillController extends Controller
             'lines.*.unit' => ['nullable', 'in:pack,base'],
             'lines.*.qty' => ['required', 'integer', 'min:1', 'max:10000000'],
             'lines.*.batch_id' => ['nullable', 'integer'],
-            'lines.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'lines.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'regex:/^\d{1,3}(\.\d{1,2})?$/'],
             'lines.*.price_paise' => ['nullable', 'integer', 'min:1', 'max:100000000000'],
         ]);
         $storeId = $request->user()->store_id;

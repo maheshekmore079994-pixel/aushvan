@@ -154,7 +154,8 @@ export type ReturnBucket = 'sellable' | 'unsellable';
 /** What the customer gets back for the chosen lines, before anything is saved. */
 export type ReturnPreview = {
     lines: { line_no: number; qty: number; unit_code: string; line_total_paise: number }[];
-    totals: Totals;
+    /** refundable_cash_paise: the most that can go back as money (what was paid on the bill, D-079). */
+    totals: Totals & { refundable_cash_paise: number };
 };
 
 /** A saved return (credit note). */
@@ -168,6 +169,8 @@ export type CreditNote = {
     reason: string;
     refund_mode: RefundMode;
     refund_method: PaymentMethod | null;
+    cash_back_paise: number;
+    off_udhar_paise: number;
     by: string;
     items: { line_no: number; product_name: string; batch_no: string | null; unit_code: string; qty: number; bucket: ReturnBucket; line_total_paise: number; tax_rate_percent: string }[];
     totals: Totals;

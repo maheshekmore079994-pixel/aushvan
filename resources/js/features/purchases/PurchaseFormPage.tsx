@@ -10,6 +10,7 @@ import { useToast } from '@/components/toast';
 import { useProduct, useProducts, useUnitLabel, type ProductRow } from '@/features/products/api';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/features/sales/api';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
+import { todayIso } from '@/lib/dates';
 import { formatMoney, parseRupees } from '@/lib/money';
 import { linePayload, PURCHASE_DRAFT_KEY, purchaseKeys, usePurchase, usePurchasePreview, useSupplierNames, type DraftLine, type Purchase, type PurchasePreview } from './api';
 
@@ -17,7 +18,7 @@ const DRAFT_KEY = PURCHASE_DRAFT_KEY;
 
 type Header = { supplier_id: number | null; supplier_invoice_no: string; invoice_date: string; received_date: string; due_date: string; other_charges: string; invoice_total: string; notes: string };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIso();
 const blankHeader = (supplierId: number | null): Header => ({ supplier_id: supplierId, supplier_invoice_no: '', invoice_date: '', received_date: today(), due_date: '', other_charges: '', invoice_total: '', notes: '' });
 const rupees = (paise: number | null | undefined) => (paise === null || paise === undefined ? '' : (paise / 100).toFixed(2).replace(/\.00$/, ''));
 

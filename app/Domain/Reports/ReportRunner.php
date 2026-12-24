@@ -108,19 +108,20 @@ final class ReportRunner
             'doctor_wise' => $this->doctorWise($resolved),
         };
 
-        $truncated = count($rows) > self::MAX_ROWS;
-        $rows = array_slice($rows, 0, self::MAX_ROWS);
-
         // A column the user may not see (profit, cost value) is removed from the rows too, not just from the headings.
         $visible = array_flip(array_column($columns, 'key'));
         $rows = array_map(fn (array $row) => array_intersect_key($row, $visible), $rows);
 
+        // Totals cover every row, even when only the first MAX_ROWS are shown: a printed "Total" must be the whole period's.
         $totals = [];
         foreach ($totalKeys as $totalKey) {
             if (in_array($totalKey, array_column($columns, 'key'), true)) {
                 $totals[$totalKey] = array_sum(array_column($rows, $totalKey));
             }
         }
+
+        $truncated = count($rows) > self::MAX_ROWS;
+        $rows = array_slice($rows, 0, self::MAX_ROWS);
 
         return ['key' => $key, 'columns' => $columns, 'rows' => $rows, 'totals' => $totals, 'filters' => $resolved, 'truncated' => $truncated];
     }
@@ -170,19 +171,22 @@ final class ReportRunner
         $customerType = (new Customer)->getMorphClass();
         // Money in against bills, and money in from customers on account (udhar); refunds from suppliers and
         // cancelled expenses are money in too, but they are not sales and belong to other reports.
-        $payments = DB::table('payments')->where('store_id', $this->storeId)->where('direction', 'in')
+        // Money out against the same documents is money given back: a cancelled bill's mirror rows (payable Sale)
+        // and a reversed udhar payment's mirror (customer, no payable) come off the day they happen on.
+        $payments = DB::table('payments')->where('store_id', $this->storeId)
             ->where(fn ($q) => $q->where('payable_type', $saleType)->orWhere(fn ($w) => $w->whereNull('payable_type')->where('party_type', $customerType)))
             ->whereDate('business_date', '>=', $f['from'])->whereDate('business_date', '<=', $f['to'])
-            ->groupBy('business_date', 'method', 'payable_type')
-            ->selectRaw('business_date, method, payable_type, SUM(amount_paise) as amount')
+            ->groupBy('business_date', 'method', 'payable_type', 'direction')
+            ->selectRaw('business_date, method, payable_type, direction, SUM(amount_paise) as amount')
             ->get();
         foreach ($payments as $row) {
             $date = self::day($row->business_date);
             $days[$date] ??= $blank;
+            $amount = $row->direction === 'in' ? (int) $row->amount : -(int) $row->amount;
             if ($row->payable_type === $saleType) {
-                $days[$date][$row->method] += (int) $row->amount;
+                $days[$date][$row->method] += $amount;
             } else {
-                $days[$date]['udhar_received'] += (int) $row->amount;
+                $days[$date]['udhar_received'] += $amount;
             }
         }
 

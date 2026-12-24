@@ -36,6 +36,8 @@ type Props = {
     /** Query keys to refresh after an upload or removal. */
     invalidate: readonly (readonly unknown[])[];
     canEdit: boolean;
+    /** Who may remove; defaults to whoever may add (a prescription photo needs the medicine keeper). */
+    canRemove?: boolean;
     /** Pictures only (product photo); otherwise a PDF is welcome too. */
     imagesOnly?: boolean;
     addLabel?: string;
@@ -46,7 +48,7 @@ type Props = {
  * Thumbnails (or a PDF link) with an "Add photo" button that opens the phone camera or a file picker.
  * One component for product photos, invoice scans and prescription photos.
  */
-export function Attachments({ kind, ownerId, items, invalidate, canEdit, imagesOnly = false, addLabel, className }: Props) {
+export function Attachments({ kind, ownerId, items, invalidate, canEdit, canRemove = canEdit, imagesOnly = false, addLabel, className }: Props) {
     const { t } = useTranslation();
     const toast = useToast();
     const queryClient = useQueryClient();
@@ -115,7 +117,7 @@ export function Attachments({ kind, ownerId, items, invalidate, canEdit, imagesO
                                 </span>
                             )}
                         </a>
-                        {canEdit && (
+                        {canRemove && (
                             <button
                                 type="button"
                                 onClick={() => remove(item)}

@@ -135,11 +135,16 @@ final class DashboardData
     private function receivedToday(int $storeId, string $today): array
     {
         $received = ['cash' => 0, 'upi' => 0, 'card' => 0, 'bank' => 0];
-        $rows = DB::table('payments')->where('store_id', $storeId)->where('direction', 'in')
-            ->whereDate('business_date', $today)->groupBy('method')
-            ->selectRaw('method, SUM(amount_paise) as amount')->get();
+        // Money received from customers: against bills and on account (udhar), less what went back the same day
+        // on a cancelled bill or a reversed payment. Supplier refunds and cancelled expenses are not "received".
+        $saleType = (new Sale)->getMorphClass();
+        $customerType = (new Customer)->getMorphClass();
+        $rows = DB::table('payments')->where('store_id', $storeId)
+            ->where(fn ($q) => $q->where('payable_type', $saleType)->orWhere(fn ($w) => $w->whereNull('payable_type')->where('party_type', $customerType)))
+            ->whereDate('business_date', $today)->groupBy('method', 'direction')
+            ->selectRaw('method, direction, SUM(amount_paise) as amount')->get();
         foreach ($rows as $row) {
-            $received[$row->method] = (int) $row->amount;
+            $received[$row->method] = ($received[$row->method] ?? 0) + ($row->direction === 'in' ? (int) $row->amount : -(int) $row->amount);
         }
 
         return $received;

@@ -102,10 +102,12 @@ class CustomerController extends Controller
         // What may be undone from this screen: payments on account, openings and adjustments that were not undone yet.
         // Money taken on a bill is corrected by cancelling the bill.
         $paymentType = (new Payment)->getMorphClass();
+        $saleType = (new Sale)->getMorphClass();
         $billPayments = Payment::whereIn('id', $entries->where('source_type', $paymentType)->pluck('source_id'))->whereNotNull('payable_type')->pluck('id')->all();
         $reversed = CustomerLedgerEntry::where('customer_id', $customer->id)->whereNotNull('reverses_id')->pluck('reverses_id')->all();
         $reversible = fn (CustomerLedgerEntry $e) => in_array($e->type, ['payment', 'opening', 'adjustment'], true)
             && ! in_array($e->id, $reversed, true)
+            && ! ($e->type === 'payment' && $e->source_type === $saleType)
             && ! ($e->source_type === $paymentType && in_array($e->source_id, $billPayments, true));
 
         return response()->json($this->present($customer) + [

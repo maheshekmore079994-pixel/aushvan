@@ -59,6 +59,9 @@ final class AddOpeningStock
 
                 $qtyBase = (int) $item['qty'] * (($item['unit'] ?? 'pack') === 'base' ? 1 : $pricingFactor);
                 $mrp = (int) ($item['mrp_paise'] ?? $product->mrp_paise);
+                if ($mrp < 1 && $product->type === Product::TYPE_MEDICAL) {
+                    throw new BusinessRuleException('mrp_required', 'MRP is needed for a medicine.', ['line' => $index]);
+                }
                 $selling = (int) ($item['selling_price_paise'] ?? ($mrp > 0 ? min($mrp, $product->selling_price_paise ?: $mrp) : $product->selling_price_paise));
 
                 if ($mrp > 0 && $selling > $mrp) {

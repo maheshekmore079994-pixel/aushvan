@@ -36,7 +36,7 @@ final class ReopenDay
 
             $before = $session->only(['closed_by', 'closed_at', 'expected_cash_paise', 'counted_cash_paise', 'difference_paise', 'note']);
             // Bills made after the count now belong to this day again.
-            $adopted = $session->closed_at ? $this->book->adoptOrphans($session, $session->closed_at) : 0;
+            $adopted = $session->opened_at ? $this->book->adoptOrphans($session, $session->opened_at) : 0;
             $session->fill([
                 'status' => CashSession::OPEN,
                 'closed_by' => null,

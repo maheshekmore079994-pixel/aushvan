@@ -19,6 +19,7 @@ use App\Models\StockBatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -64,7 +65,8 @@ class StockController extends Controller
         }
 
         if ($request->user()->isOwner()) {
-            $summary['ledger_mismatches'] = count($ledger->findMismatches($storeId));
+            // Walks every batch's movements: once in ten minutes is enough for a figure on the dashboard.
+            $summary['ledger_mismatches'] = Cache::remember("stock-mismatches:{$storeId}", 600, fn () => count($ledger->findMismatches($storeId)));
         }
 
         return response()->json($summary);

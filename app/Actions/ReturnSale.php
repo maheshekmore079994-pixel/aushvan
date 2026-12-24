@@ -51,12 +51,19 @@ final class ReturnSale
             if ($mode === 'account_credit' && $customer === null) {
                 throw new BusinessRuleException('customer_required', 'This bill has no customer account; give the money back instead.');
             }
-            if ($mode === 'refund' && $total > 0 && empty($data['refund_method'])) {
+            // Cash back never exceeds what was received on the bill (D-079): on a part-paid udhar bill the rest of
+            // the credit note comes off the customer's udhar instead.
+            $cashBack = $mode === 'refund' ? min($total, $priced['totals']['refundable_cash_paise']) : 0;
+            $offUdhar = $mode === 'refund' ? $total - $cashBack : $total;
+            if ($mode === 'refund' && $cashBack > 0 && empty($data['refund_method'])) {
                 throw new BusinessRuleException('refund_method_required', 'Say how the money is given back.');
+            }
+            if ($offUdhar > 0 && $customer === null) {
+                throw new BusinessRuleException('customer_required', 'This bill has no customer account; give the money back instead.');
             }
 
             $store = $user->store;
-            $return = SaleReturn::create($priced['totals'] + [
+            $return = SaleReturn::create(array_diff_key($priced['totals'], ['refundable_cash_paise' => 1]) + [
                 'ulid' => (string) Str::ulid(),
                 'store_id' => $store->id,
                 'return_no' => $this->numbers->next($store->id, 'sale_return', 'R'.(string) $store->setting('counter_prefix', '')),
@@ -70,7 +77,7 @@ final class ReturnSale
             ]);
 
             $products = Product::withTrashed()->whereIn('id', array_column($priced['lines'], 'product_id'))->get()->keyBy('id');
-            $batches = StockBatch::whereIn('id', array_column($priced['lines'], 'batch_id'))->lockForUpdate()->get()->keyBy('id');
+            $batches = StockBatch::whereIn('id', array_column($priced['lines'], 'batch_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
             foreach ($priced['lines'] as $line) {
                 $batch = $batches->get($line['batch_id']);
@@ -93,27 +100,26 @@ final class ReturnSale
                 $sale->items->firstWhere('id', $line['sale_item_id'])->increment('returned_qty_base', $line['qty_base']);
             }
 
-            if ($total > 0) {
-                if ($mode === 'refund') {
-                    Payment::create([
-                        'ulid' => (string) Str::ulid(),
-                        'store_id' => $store->id,
-                        'direction' => 'out',
-                        'method' => $data['refund_method'],
-                        'amount_paise' => $total,
-                        'party_type' => $customer?->getMorphClass(),
-                        'party_id' => $customer?->id,
-                        'payable_type' => $return->getMorphClass(),
-                        'payable_id' => $return->id,
-                        'reference_no' => $data['reference_no'] ?? null,
-                        'business_date' => $return->return_date,
-                        'user_id' => $user->id,
-                        'note' => $return->return_no,
-                        'created_at' => now(),
-                    ]);
-                } else {
-                    $this->customers->post($customer, 'return', 0, $total, $return, $user->id, $return->return_no);
-                }
+            if ($cashBack > 0) {
+                Payment::create([
+                    'ulid' => (string) Str::ulid(),
+                    'store_id' => $store->id,
+                    'direction' => 'out',
+                    'method' => $data['refund_method'],
+                    'amount_paise' => $cashBack,
+                    'party_type' => $customer?->getMorphClass(),
+                    'party_id' => $customer?->id,
+                    'payable_type' => $return->getMorphClass(),
+                    'payable_id' => $return->id,
+                    'reference_no' => $data['reference_no'] ?? null,
+                    'business_date' => $return->return_date,
+                    'user_id' => $user->id,
+                    'note' => $return->return_no,
+                    'created_at' => now(),
+                ]);
+            }
+            if ($offUdhar > 0) {
+                $this->customers->post($customer, 'return', 0, $offUdhar, $return, $user->id, $return->return_no);
             }
 
             Audit::log('sales.returned', $return, new: ['sale_id' => $sale->id, 'total_paise' => $total, 'refund_mode' => $mode], reason: $data['reason'], userId: $user->id, storeId: $store->id);

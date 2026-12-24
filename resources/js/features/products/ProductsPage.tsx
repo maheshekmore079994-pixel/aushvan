@@ -44,6 +44,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
 
     const products = useProducts({ search: debouncedSearch, type: typeFilter, stock, page });
     const canAdd = can('products.manage') || can('medicines.manage');
+    const canExport = canAdd || can('reports.view') || can('stock.view_cost'); // the same gate as the server's products.export
 
     const chip = (active: boolean) =>
         clsx('min-h-8 rounded-full border px-3 text-sm font-medium', active ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink-soft hover:bg-primary-soft/40');
@@ -53,6 +54,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
                 <div className="flex gap-2">
+                    {canExport && (
                     <DownloadLink
                         href={apiUrl('/products/export')}
                         className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-white px-4 font-semibold hover:bg-primary-soft/40"
@@ -60,6 +62,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
                         <Download className="size-5" aria-hidden />
                         {t('products.export')}
                     </DownloadLink>
+                    )}
                     {canAdd && (
                         <Button variant="secondary" onClick={() => navigate('/products/prices')} icon={<IndianRupee className="size-5" aria-hidden />}>
                             {t('prices.title')}

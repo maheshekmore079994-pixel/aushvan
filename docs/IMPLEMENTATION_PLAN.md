@@ -48,7 +48,18 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   `docs/DEPLOYMENT.md` and `docs/OPERATOR_GUIDE.md` written; KNOWN_ISSUES stale rows struck through. Checks:
   388 backend, 126 frontend, typecheck, pint. KNOWN_ISSUES S8, R5, W2, V2 (common case), S2, B1–B3, B7, B10, B12,
   R8, R11, H2, H3, W4 closed. The APK was **not** rebuilt after these changes (same bundle rules; rebuild before the owner's phone test).
-- **Next task:** rebuild the APK (`npm run mobile:apk`, versionCode 4) so the phone gets photos, stock count and the
+- **2026-12-25 (release audit, modules 1–11 of `docs/AUDIT_2026-12.md`):** every screen read and screenshotted at both
+  widths in three languages; two reviewer and three tester agents (108 new break-it tests in `AuditPosTest`,
+  `AuditReturnsUdharTest`, `AuditStockPurchasesTest`, `AuditDayReportsSettingsTest`). Twenty findings A-01 to A-20
+  fixed with tests (`AuditFixesTest`, `AuditFixesPurchasesReportsTest`): refund cap on part-paid udhar bills (D-079,
+  proposed to the owner), supplier bill payment capped at the balance (D-080), permission gaps (D-081), token and session
+  endings (D-082), rules that must hold on SQLite and at confirm time (D-083), UTC default dates, report totals and
+  netting, export headings, security headers, trusted proxies, key pruning. Sales history, customer statement, purchase
+  lines and stock count are cards on a phone (A-04; the rest in KNOWN_ISSUES Q9).
+- **Next task:** audit modules 12–14: deploy this commit to the live server (`deploy-laravel.sh aushvan`, run the
+  `attachments` migration, set `TRUSTED_PROXIES` if Cloudflare is in front, check grants, cron and uploads folder);
+  rebuild the APK (`npm run mobile:apk`, versionCode 4 / 1.3) and the Windows packages from the same commit; then the
+  owner's phone and PC tests. Earlier note: rebuild the APK (`npm run mobile:apk`, versionCode 4) so the phone gets photos, stock count and the
   rest; the owner installs it and tries sign-in, a sale with camera scanning, a product photo from the phone camera, a
   report PDF through the share sheet and sign-out on the live server; deploy the same commit to the live server
   (DEPLOYMENT.md shape A; run the migration for `attachments`) and confirm the database grants there. Then a release

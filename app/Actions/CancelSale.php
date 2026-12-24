@@ -43,7 +43,8 @@ final class CancelSale
             // Locks in the same order as CompleteSale and ReturnSale (customer, then batches) so two counters cannot deadlock.
             $customer = $sale->credit_paise > 0 ? Customer::withTrashed()->whereKey($sale->customer_id)->lockForUpdate()->firstOrFail() : null;
 
-            foreach ($sale->items as $item) {
+            // Batches in id order, like ReturnSale, so a return and a cancel touching the same batches cannot deadlock.
+            foreach ($sale->items->sortBy('batch_id')->values() as $item) {
                 $this->stock->record($item->batch()->lockForUpdate()->firstOrFail(), StockLedger::SELLABLE, $item->qty_base, 'sale_cancel', $sale, $user->id, $sale->invoice_no);
             }
 

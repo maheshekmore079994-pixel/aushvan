@@ -2,9 +2,12 @@
 
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\Idempotency;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrustConfiguredProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ValidateSignature;
@@ -22,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // A signed-out visitor opening a link directly is sent to the app, which shows the sign-in screen.
         $middleware->redirectGuestsTo('/');
+
+        $middleware->append(SecurityHeaders::class);
+        // Behind Cloudflare or another proxy, TRUSTED_PROXIES names what may set X-Forwarded-For (docs/DEPLOYMENT.md).
+        $middleware->replace(TrustProxies::class, TrustConfiguredProxies::class);
 
         $middleware->alias([
             'idempotent' => Idempotency::class,

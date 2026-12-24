@@ -112,7 +112,14 @@ class RoleController extends Controller
         $data = $request->validate([
             'name' => $builtIn ? ['nullable'] : [
                 'required', 'string', 'min:2', 'max:40', 'regex:/^[\p{L}\p{M}\p{N} ._-]+$/u',
-                Rule::unique('roles', 'name')->ignore($role?->id),
+                function (string $attribute, mixed $value, \Closure $fail) use ($role) {
+                    // Whatever the letter case: SQLite compares names exactly, and a second "Owner" must never exist.
+                    $taken = Role::query()->when($role, fn ($q) => $q->whereKeyNot($role->id))
+                        ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim((string) $value))])->exists();
+                    if ($taken || RoleName::tryFrom(mb_strtolower(trim((string) $value))) !== null) {
+                        $fail(__('validation.unique', ['attribute' => 'name']));
+                    }
+                },
             ],
             'permissions' => ['present', 'array'],
             'permissions.*' => ['string', Rule::in(Permission::all())],

@@ -10,7 +10,7 @@ import { useSession } from '@/features/auth/session';
 import { productKeys, useUnitLabel } from '@/features/products/api';
 import { TypeBadge } from '@/features/products/badges';
 import { ApiError } from '@/lib/api';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, parseRupees } from '@/lib/money';
 import { formatExpiry, formatQty } from '@/lib/qty';
 import { useIsNarrow } from '@/lib/screen';
 import { ulid } from '@/lib/ulid';
@@ -23,13 +23,14 @@ import { PayDialog } from './PayDialog';
  * A number box that can be emptied while typing ("5" → "" → "20"), unlike one that snaps back to 1.
  * The quantity changes only when a whole number of 1 or more is in the box; leaving it empty restores the last one.
  */
-export function QtyBox({ value, onChange, label, className, max = 100000 }: { value: number; onChange: (qty: number) => void; label: string; className?: string; max?: number }) {
+export function QtyBox({ value, onChange, label, className, max = 100000, disabled = false }: { value: number; onChange: (qty: number) => void; label: string; className?: string; max?: number; disabled?: boolean }) {
     const [text, setText] = useState<string | null>(null);
 
     return (
         <input
             aria-label={label}
             inputMode="numeric"
+            disabled={disabled}
             value={text ?? String(value)}
             onChange={(event) => {
                 const digits = event.target.value.replace(/\D/g, '').slice(0, 7);
@@ -234,7 +235,11 @@ export function PosPage() {
     }
 
     const priced = cart.lines.length > 0 ? preview.data : undefined;
-    const canPay = cart.lines.length > 0 && priced !== undefined && priced.errors.length === 0 && !preview.isPlaceholderData; // never pay against totals of an older cart
+    // A rate or discount that cannot be read is said on the line and blocks Pay, never silently dropped.
+    const badPrice = (l: CartLine) => !!l.price && l.price.trim() !== '' && parseRupees(l.price) === null;
+    const badDiscount = (l: CartLine) => l.discount.trim() !== '' && (!/^\d{1,3}(\.\d{1,2})?$/.test(l.discount.trim()) || Number(l.discount) > 100);
+    const hasBadInput = cart.lines.some((l) => badPrice(l) || badDiscount(l));
+    const canPay = cart.lines.length > 0 && priced !== undefined && priced.errors.length === 0 && !preview.isPlaceholderData && !hasBadInput; // never pay against totals of an older cart
 
     // F2 search, F4 customer, F6 hold, F9 pay — each is also a visible button.
     const hasLines = cart.lines.length > 0;
@@ -432,6 +437,11 @@ export function PosPage() {
                                         </label>
                                     )}
 
+                                    {(badPrice(line) || badDiscount(line)) && (
+                                        <p role="alert" className="mt-2 font-semibold text-danger">
+                                            {badPrice(line) ? t('pos.bad_price') : t('pos.bad_discount')}
+                                        </p>
+                                    )}
                                     {problem && (
                                         <p role="alert" className="mt-2 font-semibold text-danger">
                                             {problem.code === 'insufficient_stock'

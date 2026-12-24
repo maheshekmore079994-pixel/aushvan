@@ -53,7 +53,7 @@ class Purchase extends Model
             }
         });
         static::deleting(function (Purchase $purchase) {
-            if ($purchase->status !== self::DRAFT) {
+            if ($purchase->getOriginal('status') !== self::DRAFT) { // what the database says, not an in-memory edit
                 throw new LogicException('Only a draft purchase can be deleted.');
             }
         });

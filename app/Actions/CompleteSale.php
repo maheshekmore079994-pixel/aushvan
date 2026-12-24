@@ -69,13 +69,19 @@ final class CompleteSale
         } catch (UniqueConstraintViolationException $e) {
             // Two copies of the same request raced; the first one made the bill.
             $existing = Sale::where('store_id', $user->store_id)->where('ulid', $data['ulid'])->first();
-            if ($existing === null) {
-                // The id belongs to a bill of another shop. Never show it; the screen starts a new bill id.
+            if ($existing !== null) {
+                $this->wasReplay = true;
+
+                return $existing;
+            }
+            // Not this cart's id: two counters made the first bill of a new number sequence at the same moment
+            // (the sequence row now exists, so one more attempt goes through), or — practically never — the id
+            // belongs to a bill of another shop, in which case the retry fails too and the screen starts afresh.
+            try {
+                return DB::transaction(fn () => $this->complete($user, $data));
+            } catch (UniqueConstraintViolationException) {
                 throw new BusinessRuleException('cart_conflict', 'This bill could not be saved. Clear the bill and enter it again.');
             }
-            $this->wasReplay = true;
-
-            return $existing;
         }
     }
 
@@ -106,8 +112,12 @@ final class CompleteSale
 
         $customer = isset($data['customer_id'])
             // Locked so two udhar bills for one customer at the same moment cannot both pass the limit check.
-            ? Customer::where('store_id', $store->id)->where('is_active', true)->lockForUpdate()->findOrFail($data['customer_id'])
+            ? Customer::where('store_id', $store->id)->where('is_active', true)->lockForUpdate()->find($data['customer_id'])
             : null;
+        if (isset($data['customer_id']) && $customer === null) {
+            // Switched off (or never this shop's) between picking and paying: a translated refusal, not a bare 404.
+            throw new BusinessRuleException('customer_unavailable', 'This customer is no longer available. Pick the customer again.');
+        }
 
         if ($credit > 0) {
             if ($customer === null) {

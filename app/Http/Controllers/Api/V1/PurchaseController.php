@@ -7,7 +7,9 @@ use App\Actions\ConfirmPurchase;
 use App\Domain\Catalog\ProductQuery;
 use App\Domain\Purchases\PurchasePricer;
 use App\Domain\Shared\Audit;
+use App\Domain\Shared\Money;
 use App\Domain\Shared\ShopClock;
+use App\Domain\Uploads\FileStore;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
@@ -103,7 +105,7 @@ class PurchaseController extends Controller
             $bought = $last[$product->id] ?? null;
             $supplier = $bought && isset($suppliers[$bought->supplier_id]) ? $suppliers[$bought->supplier_id] : null;
             // The last rate per pricing unit, whatever unit the supplier billed in.
-            $ratePerPack = $bought ? (int) round($bought->rate_paise / max(1, (int) $bought->unit_factor) * $pack) : null;
+            $ratePerPack = $bought ? Money::mulDiv((int) $bought->rate_paise, $pack, max(1, (int) $bought->unit_factor)) : null;
             $groups[$supplier?->id ?? 0] ??= ['supplier' => $supplier ? ['id' => $supplier->id, 'name' => $supplier->name] : null, 'lines' => []];
             $groups[$supplier?->id ?? 0]['lines'][] = [
                 'id' => $product->id,
@@ -202,13 +204,16 @@ class PurchaseController extends Controller
         return response()->json($this->present($action->handle($request->user(), $purchase, trim($data['reason']))));
     }
 
-    public function destroy(Request $request, Purchase $purchase): JsonResponse
+    public function destroy(Request $request, Purchase $purchase, FileStore $files): JsonResponse
     {
         abort_unless($purchase->store_id === $request->user()->store_id, 404);
-        DB::transaction(function () use ($purchase) {
+        DB::transaction(function () use ($purchase, $files) {
             $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
             if (! $purchase->isDraft()) {
                 throw new BusinessRuleException('purchase_not_draft', 'Only a draft can be deleted.');
+            }
+            foreach ($purchase->attachments()->get() as $scan) {
+                $files->delete($scan); // the invoice scan goes with the draft, not left on the disk for nobody
             }
             $purchase->items()->delete();
             $purchase->delete();

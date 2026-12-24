@@ -234,7 +234,8 @@ export function PayForm({ supplier, purchase, onDone }: { supplier: { id: number
     const toast = useToast();
     const queryClient = useQueryClient();
     const idempotencyKey = useRef(newIdempotencyKey());
-    const due = purchase ? purchase.total_paise - purchase.paid_paise : supplier.balance_paise;
+    // A bill's due is capped at what the shop owes the supplier at all (a debit note may already have reduced it).
+    const due = purchase ? Math.min(purchase.total_paise - purchase.paid_paise, Math.max(0, supplier.balance_paise)) : supplier.balance_paise;
     const [amount, setAmount] = useState(due > 0 ? (due / 100).toFixed(2).replace(/\.00$/, '') : '');
     const [method, setMethod] = useState<PaymentMethod>('cash');
     const [reference, setReference] = useState('');

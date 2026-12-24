@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Modal, TextField } from '@/components/ui';
 import { api, ApiError, newIdempotencyKey } from '@/lib/api';
@@ -60,13 +60,15 @@ type FormProps = { initialName?: string; customer?: Customer; showLimit?: boolea
 export function CustomerForm({ initialName = '', customer, showLimit = false, onSaved, onCancel }: FormProps) {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
-    const idempotencyKey = useRef(newIdempotencyKey());
     const startsWithDigit = /^\d/.test(initialName);
     const [name, setName] = useState(customer?.name ?? (startsWithDigit ? '' : initialName));
     const [mobile, setMobile] = useState(customer?.mobile ?? (startsWithDigit ? initialName : ''));
     const [village, setVillage] = useState(customer?.village ?? '');
     const [limit, setLimit] = useState(customer && customer.credit_limit_paise > 0 ? String(customer.credit_limit_paise / 100) : '');
     const [opening, setOpening] = useState('');
+    // One key per distinct form content: a retry of the same values is answered from the first attempt, while a
+    // changed form (after a lost answer) is a new request and never gets the first customer back as a replay.
+    const idempotencyKey = useMemo(() => ({ current: newIdempotencyKey() }), [name, mobile, village, limit, opening]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
 

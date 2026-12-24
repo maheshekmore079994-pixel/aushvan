@@ -6,6 +6,7 @@ import { Alert, Button, Card, EmptyState, PageHeader, SearchBox, SelectField, Sp
 import { useToast } from '@/components/toast';
 import { api, ApiError, newIdempotencyKey } from '@/lib/api';
 import { formatExpiry, formatQty } from '@/lib/qty';
+import { useIsNarrow } from '@/lib/screen';
 import { productKeys, useCatalogOptions, useUnitLabel, type ProductType } from './api';
 
 type SheetBatch = { id: number; batch_no: string | null; expiry_date: string | null; qty_sellable: number; expired: boolean };
@@ -30,6 +31,7 @@ export function StockCountPage() {
     const toast = useToast();
     const queryClient = useQueryClient();
     const unit = useUnitLabel();
+    const narrow = useIsNarrow();
     const options = useCatalogOptions();
     const [search, setSearch] = useState('');
     const [type, setType] = useState('');
@@ -87,14 +89,60 @@ export function StockCountPage() {
             <PageHeader title={t('count.title')} subtitle={t('count.intro')} />
             <div className="grid gap-3 sm:grid-cols-[1fr_12rem_14rem]">
                 <SearchBox value={search} onChange={setSearch} label={t('products.search')} />
-                <SelectField label={t('products.type')} value={type} onChange={setType} options={[{ value: '', label: t('products.all_types') }, { value: 'medical', label: t('products.type.medical') }, { value: 'general', label: t('products.type.general') }]} />
+                <SelectField label={t('products.kind')} value={type} onChange={setType} options={[{ value: '', label: t('products.all_types') }, { value: 'medical', label: t('products.type.medical') }, { value: 'general', label: t('products.type.general') }]} />
                 <SelectField label={t('products.category')} value={category} onChange={setCategory} options={[{ value: '', label: t('products.all_types') }, ...(options.data?.categories ?? []).map((c) => ({ value: String(c.id), label: c.name }))]} />
             </div>
 
             {sheet.isError && <Alert>{t('app.error_generic')}</Alert>}
             {sheet.isPending && <Spinner label={t('common.loading')} shape="page" />}
             {sheet.data && sheet.data.data.length === 0 && <EmptyState title={t('count.none')} />}
-            {sheet.data && sheet.data.data.length > 0 && (
+            {sheet.data && sheet.data.data.length > 0 && narrow && (
+                <ul className="flex flex-col gap-2">
+                    {sheet.data.data.map((row) => (
+                        <li key={row.id} className="rounded-xl border border-line/70 bg-white p-3 text-sm shadow-card">
+                            <p className="font-semibold">
+                                {row.name}
+                                {row.rack_location && <span className="ml-2 font-normal text-ink-soft">{row.rack_location}</span>}
+                            </p>
+                            <ul className="mt-1 divide-y divide-line">
+                                {row.batches.map((batch) => {
+                                    const value = counted(row, batch);
+                                    const diff = value === null ? null : value - batch.qty_sellable;
+                                    const label = `${row.name}${batch.batch_no ? ` ${batch.batch_no}` : ''}`;
+                                    return (
+                                        <li key={batch.id} className={`py-2 ${diff ? (diff < 0 ? 'bg-danger-soft/40' : 'bg-success-soft/40') : ''}`}>
+                                            <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-ink-soft">
+                                                <span>
+                                                    {batch.batch_no ?? '—'}
+                                                    {batch.expiry_date && <span className="ml-2">{formatExpiry(batch.expiry_date, i18n.language)}</span>}
+                                                    {batch.expired && <span className="ml-2 text-danger">{t('stock.expiry.expired')}</span>}
+                                                </span>
+                                                <span className="whitespace-nowrap">
+                                                    {t('count.in_system')}: <span className="font-medium text-ink">{formatQty(batch.qty_sellable, row.pack_size, row.base_unit, row.pricing_unit, unit)}</span>
+                                                </span>
+                                            </span>
+                                            <span className="mt-1 flex flex-wrap items-center gap-2">
+                                                {row.pack_size > 1 && (
+                                                    <>
+                                                        <input type="text" inputMode="numeric" aria-label={`${t('count.packs')} ${label}`} className="h-10 w-20 rounded-md border border-line px-2 text-right" value={typed[batch.id]?.packs ?? ''} onChange={(e) => set(batch.id, 'packs', e.target.value)} />
+                                                        <span className="text-ink-soft">{unit(row.pricing_unit)}</span>
+                                                    </>
+                                                )}
+                                                <input type="text" inputMode="numeric" aria-label={`${t('count.loose')} ${label}`} className="h-10 w-20 rounded-md border border-line px-2 text-right" value={typed[batch.id]?.loose ?? ''} onChange={(e) => set(batch.id, 'loose', e.target.value)} />
+                                                <span className="text-ink-soft">{unit(row.base_unit)}</span>
+                                                <span className={`ml-auto font-semibold whitespace-nowrap ${diff === null ? 'text-ink-soft' : diff < 0 ? 'text-danger' : diff > 0 ? 'text-success' : ''}`}>
+                                                    {diff === null ? '' : diff === 0 ? t('count.matches') : `${diff > 0 ? '+' : '−'}${formatQty(Math.abs(diff), row.pack_size, row.base_unit, row.pricing_unit, unit)}`}
+                                                </span>
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {sheet.data && sheet.data.data.length > 0 && !narrow && (
                 <Card className="overflow-x-auto p-0">
                     <table className="w-full min-w-[720px] text-left text-sm">
                         <thead className="border-b border-line text-ink-soft">

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,15 @@ class AppServiceProvider extends ServiceProvider
         // Reading suppliers is open to whoever enters purchases or keeps the supplier list.
         Gate::define('suppliers.view', fn (User $user) => $user->can(Permission::PURCHASES_MANAGE) || $user->can(Permission::SUPPLIERS_MANAGE));
         Gate::define('prices.manage', fn (User $user) => $user->can(Permission::PRODUCTS_MANAGE) || $user->can(Permission::MEDICINES_MANAGE));
+        // One product: whoever may save it may also give it a barcode (ProductRequest::authorize says the same).
+        Gate::define('products.edit', fn (User $user, Product $product) => $user->can(Permission::PRODUCTS_MANAGE)
+            || ($product->type === Product::TYPE_MEDICAL && $user->can(Permission::MEDICINES_MANAGE)));
+        // The product list as a file: for whoever manages products or reads reports, not every counter login.
+        Gate::define('products.export', fn (User $user) => $user->can(Permission::PRODUCTS_MANAGE) || $user->can(Permission::MEDICINES_MANAGE)
+            || $user->can(Permission::REPORTS_VIEW) || $user->can(Permission::STOCK_VIEW_COST));
+
+        // A bill and its credit notes are read by whoever bills or takes goods back (a custom "returns only" role).
+        Gate::define('sales.view', fn (User $user) => $user->can(Permission::SALES_CREATE) || $user->can(Permission::SALES_RETURN));
 
         // The doctor list is read by whoever bills, keeps medicines or may see prescriptions.
         Gate::define('doctors.view', fn (User $user) => $user->can(Permission::SALES_CREATE) || $user->can(Permission::MEDICINES_MANAGE) || $user->can(Permission::PRESCRIPTIONS_VIEW));
