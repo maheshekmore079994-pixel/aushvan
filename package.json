@@ -9,7 +9,8 @@
         "typecheck": "tsc --noEmit",
         "mobile:build": "vite build --config vite.mobile.config.ts",
         "mobile:sync": "npm run mobile:build && cap sync android",
-        "mobile:apk": "npm run mobile:sync && cd mobile/android && gradlew assembleDebug"
+        "mobile:apk": "npm run mobile:sync && node mobile/gradle.mjs assembleDebug",
+        "mobile:apk:release": "npm run mobile:sync && node mobile/gradle.mjs assembleRelease"
     },
     "devDependencies": {
         "@capacitor/cli": "^9.1.0",

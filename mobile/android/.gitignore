@@ -1,5 +1,10 @@
 # Using Android gitignore template: https://github.com/github/gitignore/blob/HEAD/Android.gitignore
 
+# Release signing (the keystore and its password live outside the repository)
+keystore.properties
+*.jks
+*.keystore
+
 # Built application files
 *.apk
 *.aar

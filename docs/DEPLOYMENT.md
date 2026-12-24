@@ -42,6 +42,15 @@ Steps (details and the exact commands live in the infra repo's README):
 8. **After deploy, check:** `/api/v1/app/status` answers; sign in; one test bill on the demo shop or a cancelled test
    bill on the real one; Settings → Backup shows "Verified" after **Back up now**.
 
+**The live server as it is (2026-12-25).** AUSHVAN was installed by hand at `/var/www/aushvan` (owner `ubuntu`, group
+`www-data`), not under the infra script's `/var/www/apps`, so an update is the same steps run there by `ubuntu`:
+`git pull --ff-only`, `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `php artisan down`,
+`migrate --force`, `optimize:clear` + `config:cache` + `route:cache` + `view:cache`, `php artisan up`,
+`sudo systemctl reload php8.4-fpm`. The scheduler runs as `www-data` from `/etc/cron.d/trimora-aushvan` (log
+`/var/log/aushvan-schedule.log`); `storage/app/backups` and `storage/logs` are group `www-data`, setgid, so the
+nightly backup and **Back up now** write to the same folder. `APP_TIMEZONE=Asia/Kolkata` there (see step 4). DNS points
+straight at the server (no Cloudflare), so `TRUSTED_PROXIES` stays empty.
+
 ## Shape B — cPanel
 
 Everything is in `HOSTING_CPANEL.md`: the zip from `build/hosting/make-hosting.ps1`, a subdomain with AutoSSL, one
@@ -51,14 +60,25 @@ database, one cron line that runs `app:ready` and `schedule:run`. Backups downlo
 
 `build/windows/make-desktop.ps1` makes the package (`HOW_TO_RUN.md` §8). On the shop PC: unzip, run `AUSHVAN.exe`.
 Data in `%LOCALAPPDATA%\AUSHVAN\data`, backups to a USB stick from Settings → Backup (automatic once a day when the
-stick is in). Connected mode (D-068) points the same launcher at a shape A/B server instead. Still pending: the
-owner's test on a clean PC and the Inno installer (KNOWN_ISSUES D1, D2); the program is unsigned (D6).
+stick is in). Connected mode (D-068) points the same launcher at a shape A/B server instead:
+`make-desktop.ps1 -ServerUrl https://aushvan.trimoragroup.com` writes `server.txt` and names the zip
+`AUSHVAN-<version>-windows-connected.zip`; without `-ServerUrl` the zip is `AUSHVAN-<version>-windows.zip` (local mode).
+The script builds the screens in the repository (`npm run build`) and copies only `public/build` into the package.
+Built 2026-12-25: both 1.3.0 zips in `build/windows/out` (not committed). Still pending: the owner's test on a clean PC
+and the Inno installer (KNOWN_ISSUES D1, D2; `winget install JRSoftware.InnoSetup` on the build PC makes the script
+produce an installer instead of a zip); the program is unsigned (D6).
 
 ## Shape D — Android
 
-`npm run mobile:apk` builds a debug APK against the server compiled in by `AUSHVAN_SERVER` (`vite.mobile.config.ts`).
-Install over the old one; sign in; the token is kept in secure storage. Release signing and a store listing need the
-owner's keystore and icon (IMPLEMENTATION_PLAN "Next task").
+`npm run mobile:apk:release` builds the signed release APK against the server compiled in by `AUSHVAN_SERVER`
+(`vite.mobile.config.ts`); `npm run mobile:apk` makes a debug build for a quick test. Output:
+`mobile/android/app/build/outputs/apk/release/app-release.apk`. Needs JDK 21, `ANDROID_HOME=F:\Android\Sdk` and
+`mobile/android/keystore.properties` (not committed) pointing at the release keystore; the keystore and its password
+live outside the repository on the build PC (`F:\Mahesh\aushvan-release.jks`, `F:\Mahesh\aushvan-keystore.txt`,
+D-084). **Keep both safe**: an app signed with another key cannot update the installed one. A phone that still has the
+debug-signed test APK (versionCode 3 or earlier) must uninstall it once before installing the release APK. Raise
+`versionCode` in `mobile/android/app/build.gradle` on every build the owner installs. The launcher icon and splash
+are the app's own icon (`public/icon.svg`), rendered into `mobile/android/app/src/main/res`.
 
 ## Go-live checklist (any shape)
 

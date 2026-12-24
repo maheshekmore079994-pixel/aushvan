@@ -129,7 +129,7 @@ Run from the project root.
 | PHP code style | `vendor/bin/pint` |
 | Load the demo shop | `php artisan migrate:fresh` then `php artisan db:seed --class=DemoDataSeeder` (logins `owner` / `pharmacist` / `manager` / `cashier`, password `demo-pass-123`) |
 | Reset local database | `php artisan migrate:fresh` (destroys local data — never on a real shop database) |
-| Android debug APK | `npm run mobile:apk` (JDK 21, `ANDROID_HOME=F:\Android\Sdk`; the PC is short of memory: run `npx vitest run --maxWorkers=1` when `npm test` aborts) |
+| Android APK | `npm run mobile:apk:release` (signed with the release key named in `mobile/android/keystore.properties`, never committed; `npm run mobile:apk` for a debug build; JDK 21, `ANDROID_HOME=F:\Android\Sdk`; the PC is short of memory: run `npx vitest run --maxWorkers=1` when `npm test` aborts) |
 
 All four checks (backend tests, frontend tests, type check, pint) must pass before a task is called done.
 
@@ -159,7 +159,7 @@ All four checks (backend tests, frontend tests, type check, pint) must pass befo
 - `mobile/` — Android app (D-070): `mobile/web` Vite entry, `vite.mobile.config.ts` (compiles the live server's https
   address in, `AUSHVAN_SERVER`), `capacitor.config.ts`, generated project `mobile/android`. `resources/js/lib/nativeAuth.ts`
   switches the API client to bearer tokens (`POST auth/token`, D-069) inside the app; the browser build is unchanged.
-  `npm run mobile:apk` → `mobile/android/app/build/outputs/apk/debug/app-debug.apk` (needs JDK 21 and `ANDROID_HOME`).
+  `npm run mobile:apk:release` → `mobile/android/app/build/outputs/apk/release/app-release.apk` (signed; needs JDK 21, `ANDROID_HOME` and the uncommitted `mobile/android/keystore.properties`); `mobile/gradle.mjs` runs the Gradle wrapper from any shell.
 - `build/windows/` — Windows desktop package: `make-desktop.ps1` (assembles PHP + app + launcher, zip or Inno installer), `launcher/Launcher.cs` (compile with the C# compiler in `C:\Windows\Microsoft.NET\Framework64\v4.0.30319`), `aushvan.iss`.
 - `resources/js/features/dashboard/charts.tsx` — the only charts; follow the chart rules in `UI_UX_GUIDELINES.md`.
 - `resources/css/app.css` — colour tokens. Use token classes (`bg-primary`, `text-ink-soft`, `border-line`), never raw Tailwind colours such as `bg-blue-600` or `slate-*`.

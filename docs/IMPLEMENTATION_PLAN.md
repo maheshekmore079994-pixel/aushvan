@@ -56,15 +56,29 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   endings (D-082), rules that must hold on SQLite and at confirm time (D-083), UTC default dates, report totals and
   netting, export headings, security headers, trusted proxies, key pruning. Sales history, customer statement, purchase
   lines and stock count are cards on a phone (A-04; the rest in KNOWN_ISSUES Q9).
-- **Next task:** audit modules 12–14: deploy this commit to the live server (`deploy-laravel.sh aushvan`, run the
-  `attachments` migration, set `TRUSTED_PROXIES` if Cloudflare is in front, check grants, cron and uploads folder);
-  rebuild the APK (`npm run mobile:apk`, versionCode 4 / 1.3) and the Windows packages from the same commit; then the
-  owner's phone and PC tests. Earlier note: rebuild the APK (`npm run mobile:apk`, versionCode 4) so the phone gets photos, stock count and the
-  rest; the owner installs it and tries sign-in, a sale with camera scanning, a product photo from the phone camera, a
-  report PDF through the share sheet and sign-out on the live server; deploy the same commit to the live server
-  (DEPLOYMENT.md shape A; run the migration for `attachments`) and confirm the database grants there. Then a release
-  keystore and app icon (owner's logo and a password kept outside the repo); the owner's test of the connected Windows
-  package; Marathi wording review (P3); Playwright run and performance pass (Phase 8).
+- **2026-12-25 (live, module 12):** commit 77bc94c deployed to https://aushvan.trimoragroup.com (Laravel 13.46, held-bills
+  and attachments migrations, new build, config/route/view caches, FPM reloaded; status, security headers and the new
+  asset hash checked from outside). Found and fixed on the server: the web user could not write the backups folder
+  (**Back up now** would have failed), the cron user could not write the log; the scheduler now runs as `www-data`
+  from `/etc/cron.d/trimora-aushvan`. `APP_TIMEZONE` is read by config/app.php (the server runs on Asia/Kolkata).
+- **2026-12-25 (Android, module 13):** signed release APK versionCode 4 / 1.3 (`npm run mobile:apk:release`,
+  `mobile/gradle.mjs` runs the wrapper from any shell), launcher icon and splash rendered from the app icon, release
+  keystore and password kept outside the repository (D-084). Copy at `F:\Mahesh\releases\AUSHVAN-1.3-android.apk`.
+  The phone that has the debug-signed test build must uninstall it once (DEPLOYMENT shape D).
+- **2026-12-25 (Windows, module 14):** both packages rebuilt from the same commit with `make-desktop.ps1`:
+  `build/windows/out/AUSHVAN-1.3.0-windows.zip` (local mode: PHP 8.4, SQLite, all migrations including held bills and
+  attachments) and `AUSHVAN-1.3.0-windows-connected.zip` (the launcher opens https://aushvan.trimoragroup.com). The
+  script now builds the screens in the repository and copies `public/build` instead of `node_modules` (the Android
+  tooling inside it made paths too long). Inno Setup is not installed on the build PC, so these are zips (KNOWN_ISSUES D2).
+  Module 15: the audit document, decisions D-079 to D-084, known issues Q7–Q9 and the deployment guide are current.
+- **Next task:** the owner's own tests of the three packages, then fix whatever they find: (1) phone — uninstall the
+  debug test build once, install `F:\Mahesh\releases\AUSHVAN-1.3-android.apk`, sign in to the live shop, make a sale with
+  camera scanning, add a product photo from the camera, open a report PDF through the share sheet, sign out; (2) PC —
+  unzip `AUSHVAN-1.3.0-windows-connected.zip` and reach the live shop, then `AUSHVAN-1.3.0-windows.zip` on a clean PC in
+  local mode (setup, a sale, a backup to a USB stick); (3) decisions waiting for the owner: D-079 (refund of a part-paid
+  udhar bill), Q7 (negative supplier balance on "reduce balance"), Y2 (cancelling an expense after the day is closed).
+  After that: Marathi wording review (P3), remaining phone-width tables (Q9), Inno installer when Inno Setup is
+  installed (D2), Playwright run and performance pass (Phase 8).
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
   on bills), POS extras (hold/resume, discount limits), restore screen; then the hosted deployment (subdomain on

@@ -84,15 +84,21 @@ Remove-Item (Join-Path $stage 'storage\app\exports'), (Join-Path $stage 'storage
 Get-ChildItem (Join-Path $stage 'storage\app\private'), (Join-Path $stage 'storage\app\public') -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -ne '.gitignore' } | Remove-Item -Recurse -Force
 
+# The screens are built in the repository itself (copying node_modules fails on Windows' path-length limit since the
+# Android packages arrived); the fresh public/build is then copied over the stage's copy.
+Step 'Building the screens'
+Push-Location $root
+try {
+    & npm run build --silent
+    if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
+} finally { Pop-Location }
+Remove-Item (Join-Path $stage 'public\build') -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $root 'public\build') (Join-Path $stage 'public\build') -Recurse -Force
+
 Push-Location $stage
 try {
     & composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts --quiet
     if ($LASTEXITCODE -ne 0) { throw 'composer install failed' }
-    Step 'Building the screens'
-    Copy-Item (Join-Path $root 'node_modules') (Join-Path $stage 'node_modules') -Recurse -Force
-    & npm run build --silent
-    if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
-    Remove-Item (Join-Path $stage 'node_modules') -Recurse -Force
 } finally { Pop-Location }
 
 Step 'Assembling the app folder'
@@ -154,7 +160,9 @@ if ($iscc) {
 } else {
     Step 'Inno Setup not found (winget install JRSoftware.InnoSetup): making a zip instead'
     New-Item -ItemType Directory -Force $out | Out-Null
-    $zip = Join-Path $out "AUSHVAN-$Version-windows.zip"
+    # The connected package (opens the live server) and the local one (bundled PHP + SQLite) get different names.
+    $flavour = if ($ServerUrl) { '-connected' } else { '' }
+    $zip = Join-Path $out "AUSHVAN-$Version-windows$flavour.zip"
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Compress-Archive -Path $dist -DestinationPath $zip -CompressionLevel Optimal
     Step "Zip: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB) - unzip anywhere and run AUSHVAN\AUSHVAN.exe"
