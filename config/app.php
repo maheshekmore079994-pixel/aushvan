@@ -65,7 +65,9 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // The live server has run on Asia/Kolkata since 2026-12-06 (APP_TIMEZONE in its .env): timestamps there are stored in
+    // shop time. Never change this on an installation that already has data; new installations keep UTC.
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
     |--------------------------------------------------------------------------

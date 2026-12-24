@@ -30,7 +30,9 @@ Steps (details and the exact commands live in the infra repo's README):
    `SANCTUM_STATEFUL_DOMAINS` = the site's host; mail off unless configured; `BACKUP_LOCAL_DIR` to a folder outside
    the web root. Behind Cloudflare or another reverse proxy set `TRUSTED_PROXIES` (the proxy's addresses, or `*`
    when nginx is the only thing in front) so that sign-in rate limits and the audit log see the visitor's address, not
-   the proxy's; without it every visitor shares one limit.
+   the proxy's; without it every visitor shares one limit. `APP_TIMEZONE`: the live server was set up with
+   `Asia/Kolkata` (stored timestamps are in shop time there) and must keep it; a new installation leaves it unset (UTC).
+   Business dates come from `SHOP_TIMEZONE` either way.
 5. **Cron:** `* * * * * php /path/to/artisan schedule:run` — nightly verified backup at 21:30, expiry classification,
    cleanup. Hosting without a terminal also runs `php artisan app:ready` from cron (see `HOSTING_CPANEL.md`).
 6. **Uploads and backups** live under `storage/app/private` and the backup folder; both are outside the web root and
