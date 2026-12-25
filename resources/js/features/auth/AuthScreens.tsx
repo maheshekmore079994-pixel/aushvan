@@ -12,7 +12,7 @@ function AuthFrame({ title, intro, children }: { title: string; intro?: string; 
     const { t } = useTranslation();
 
     return (
-        <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <main className="pt-safe pb-safe grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             {/* The welcome side. Hidden on phones, where a small mascot sits above the form instead. */}
             <div className="relative hidden flex-col justify-between overflow-hidden bg-rail p-10 text-white lg:flex">
                 <div className="flex items-center gap-3">

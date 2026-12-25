@@ -114,6 +114,35 @@ describe('Android app start', () => {
         expect(css).toMatch(/@source '\.\.\/\.\.\/mobile\/web';/);
     });
 
+    it('the bars keep clear of the status bar and the gesture bar (the page runs edge to edge inside the app)', async () => {
+        const css = await readFile('resources/css/app.css', 'utf8');
+        const layout = await readFile('resources/js/layout/AppLayout.tsx', 'utf8');
+        const pos = await readFile('resources/js/features/sales/PosPage.tsx', 'utf8');
+        const dialog = await readFile('resources/js/components/ui.tsx', 'utf8');
+
+        expect(css).toMatch(/@utility pt-safe \{\s*padding-top: env\(safe-area-inset-top, 0px\);/);
+        expect(css).toMatch(/@utility pb-safe \{\s*padding-bottom: env\(safe-area-inset-bottom, 0px\);/);
+        expect(css).toMatch(/@utility above-bottom-bar \{\s*bottom: calc\(3\.5rem \+ env\(safe-area-inset-bottom, 0px\)\);/);
+        // The header and the phone drawer sit under the status bar; the bottom bar and the footer above the gesture bar.
+        expect(layout).toMatch(/<header className="pt-safe /);
+        expect(layout).toMatch(/'pt-safe pb-safe fixed inset-y-0 left-0 /);
+        expect(layout).toMatch(/<nav className="pb-safe fixed inset-x-0 bottom-0 /);
+        expect(layout).toMatch(/<footer className="pb-bar /);
+        // Nothing may widen the page: Android's WebView lays the page out at the content width and the bottom bar leaves the screen.
+        expect(layout).toMatch(/<div className="flex min-w-0 flex-1 flex-col overflow-x-clip">/);
+        expect(pos).toMatch(/className="above-bottom-bar fixed inset-x-0 /);
+        expect(dialog).toMatch(/className="max-h-safe m-auto /);
+    });
+
+    it('a finished page animation leaves no transform behind (a transform would pin fixed children, such as the POS Pay strip, to the page)', async () => {
+        const css = await readFile('resources/css/app.css', 'utf8');
+        for (const name of ['rise', 'pop']) {
+            const rule = css.match(new RegExp(`\\.animate-${name} \\{[^}]*\\}`))?.[0] ?? '';
+            expect(rule).toMatch(new RegExp(`animation: ${name} \\d+ms [^;]* backwards;`));
+            expect(rule).not.toMatch(/ both;| forwards;/);
+        }
+    });
+
     it('is native with the server address compiled in', async () => {
         const { isNative, apiUrl } = await loadNativeApp();
         expect(isNative).toBe(true);

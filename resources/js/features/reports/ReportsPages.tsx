@@ -28,6 +28,7 @@ import { useShop } from '@/features/settings/api';
 import { dateLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { exportUrl, REPORTS, useReport, type Column, type ReportFilters, type ReportGroup } from './api';
+import { printPage } from '@/lib/print';
 
 const ICONS: Record<string, LucideIcon> = {
     sales_by_day: CalendarDays,
@@ -191,7 +192,7 @@ export function ReportPage() {
                     <Table2 className="size-5 text-primary" aria-hidden />
                     {t('reports.csv')}
                 </DownloadLink>
-                <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                     {t('common.print')}
                 </Button>
             </PageHeader>

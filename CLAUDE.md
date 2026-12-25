@@ -208,6 +208,22 @@ All four checks (backend tests, frontend tests, type check, pint) must pass befo
 - After a reboot the WAMP MariaDB service may be stopped and cannot be started without admin rights; run
   `F:\wamp64\bin\mariadb\mariadb10.10.2\bin\mysqld.exe --defaults-file=...\my.ini --console` as a background
   process instead.
+- Inside the Android app the page runs edge to edge: anything fixed or sticky at a screen edge wears `pt-safe`, `pb-safe`,
+  `above-bottom-bar` or `pb-bar` (`app.css`), dialogs `max-h-safe`. A finished animation must not keep a `transform`
+  (`animation-fill-mode: backwards`, never `both`/`forwards`): a transformed ancestor pins every fixed child to the page.
+  Nothing may be wider than the phone: Android's WebView lays the page out at the content width and the bottom bar
+  leaves the screen (the layout's main column has `overflow-x-clip`; toolbars wrap). `nativeStartup.test.tsx` checks these.
+- On a phone the keyboard never opens by itself: `SearchBox` autofocuses only on wide screens; a raw search input uses
+  `autoFocus={!narrow}`; the sale screen refocuses its box after an item only on a PC.
+- Print buttons call `printPage()` (`lib/print.ts`), never `window.print()`: the app's WebView ignores the latter, and
+  the app's own `PrinterPlugin` opens Android's print dialog (`print.test.ts` refuses a stray `window.print(`).
+- Measuring the app's page on the phone: `adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>` (pid from
+  `adb shell pidof com.trimora.aushvan`, debug build) and a 20-line Node script that sends `Runtime.evaluate` over the
+  WebSocket from `http://127.0.0.1:9333/json` — `getBoundingClientRect`, `env()` probes and `elementFromPoint` found in
+  minutes what screenshots only hinted at (a fixed strip pinned to an animated ancestor; a 532 px toolbar on a 360 px
+  phone). The port forward dies with the app process; re-forward after a reinstall.
+- A debug build prints every plugin result to logcat, including the saved sign-in token: debug builds never leave the
+  build PC; the owner's phone gets the release APK.
 
 ## Environment notes
 

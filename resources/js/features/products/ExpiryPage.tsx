@@ -10,6 +10,7 @@ import { formatExpiry, formatQty } from '@/lib/qty';
 import { useBatches, useStockSummary, useUnitLabel, type BatchRow } from './api';
 import { ExpiryBadge, TypeBadge } from './badges';
 import { AdjustStockModal, type AdjustAction } from './StockActions';
+import { printPage } from '@/lib/print';
 
 type Tab = 'expired' | '30' | '60' | '90' | 'unsellable';
 
@@ -41,7 +42,7 @@ export function ExpiryPage() {
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-semibold tracking-tight">{t('nav.expiry')}</h1>
-                <Button variant="secondary" className="print:hidden" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                <Button variant="secondary" className="print:hidden" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                     {t('common.print')}
                 </Button>
             </div>

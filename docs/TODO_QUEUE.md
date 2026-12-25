@@ -5,14 +5,13 @@ One item at a time, top to bottom. Tick when done, note the date. Details for ea
 
 ## Now
 
-- [x] **1. Android app stuck on "Loading…"** on the owner's phone (release 1.3, Android 16). Done 2026-12-25:
-  three faults (hang, missing styles, "CSRF token mismatch" at sign-in; KNOWN_ISSUES M4–M6), 1.3.1 installed on the
-  phone over USB, server fix deployed. Remaining: the owner signs in once to confirm (item 2).
+- [ ] **2. Phone test of the app** (owner signed in 2026-12-25; the header sat under the status bar). The tester then
+  drove every screen over USB and fixed what it found (KNOWN_ISSUES M7–M12, M16; Android 1.3.2 / versionCode 6 built and
+  installed). Left for the owner on 1.3.2: complete one sale with a real barcode scanned by the camera, print a bill
+  from the phone (Android print dialog, "Save as PDF" or the shop printer), sign out and sign in again.
 
 ## Next, in order
 
-- [ ] 2. Owner's phone test after the fix: sign in to the live shop, a sale with camera scanning, a product photo from
-  the camera, a report PDF through the share sheet, sign out.
 - [ ] 3. Windows connected package (`build\windows\out\AUSHVAN-1.3.0-windows-connected.zip`): unzip, run `AUSHVAN.exe`,
   reach the live shop.
 - [ ] 4. Windows local package (`AUSHVAN-1.3.0-windows.zip`) on a clean PC: setup, a sale, a backup to a USB stick
@@ -20,11 +19,18 @@ One item at a time, top to bottom. Tick when done, note the date. Details for ea
 - [ ] 5. Owner decisions: D-079 (refund of a part-paid udhar bill), Q7 (negative supplier balance on "reduce balance"),
   Y2 (cancelling an expense after the day is closed).
 - [ ] 6. Marathi wording review with a native speaker (P3).
-- [ ] 7. Remaining wide tables on a phone (Q9).
+- [ ] 7. Remaining wide tables on a phone (Q9, M15: stock by batch, stock history, users).
 - [ ] 8. Inno Setup installer for Windows (`winget install JRSoftware.InnoSetup`, then re-run `make-desktop.ps1`; D2).
-- [ ] 9. Printer test on the shop's own printer: a bill, a label sheet, a report PDF (B4, R1).
+- [ ] 9. Printer test on the shop's own printer: a bill, a label sheet, a report PDF (B4, R1) — from the PC and from the
+  phone's print dialog.
 - [ ] 10. Playwright run and performance pass (Phase 8).
+- [ ] 11. Small things seen on the phone, not blocking: the "Similar products" hint is loose for short names (M14).
 
 ## Done
 
-(nothing yet)
+- [x] **1. Android app stuck on "Loading…"** on the owner's phone (release 1.3, Android 16). Done 2026-12-25:
+  three faults (hang, missing styles, "CSRF token mismatch" at sign-in; KNOWN_ISSUES M4–M6), 1.3.1 installed on the
+  phone over USB, server fix deployed; the owner signed in.
+- [x] **2a. Phone walk-through by the tester** (2026-12-25, 1.3.2): status bar and gesture bar insets, Pay strip, keyboard
+  behaviour, Print inside the app, export file names, product-list toolbar, unit words — all fixed with tests; every
+  screen opened and photographed on the owner's phone.

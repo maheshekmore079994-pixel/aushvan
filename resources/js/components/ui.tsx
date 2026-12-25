@@ -5,6 +5,7 @@
 import { clsx } from 'clsx';
 import { Loader2, Search, X } from 'lucide-react';
 import { Mascot, type MascotMood } from './Mascot';
+import { useIsNarrow } from '@/lib/screen';
 import {
     useEffect,
     useId,
@@ -328,7 +329,7 @@ export function Modal({ title, open, onClose, closeLabel, keepMounted = false, c
                 event.preventDefault();
                 onClose();
             }}
-            className="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-xl p-0 shadow-pop"
+            className="max-h-safe m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-xl p-0 shadow-pop"
         >
             {(open || keepMounted) && (
                 <>
@@ -346,6 +347,8 @@ export function Modal({ title, open, onClose, closeLabel, keepMounted = false, c
 /** Title row of a page: heading, an optional line under it, and the page's main buttons on the right. */
 /** The one search box every list screen uses: same height, icon and shadow as the product list. */
 export function SearchBox({ value, onChange, label, autoFocus, onKeyDown, className }: { value: string; onChange: (value: string) => void; label: string; autoFocus?: boolean; onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void; className?: string }) {
+    // A phone shows the list first: a keyboard opening by itself would cover it (seen on the owner's phone).
+    const narrow = useIsNarrow();
     return (
         <div className={clsx('relative', className)}>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -354,7 +357,7 @@ export function SearchBox({ value, onChange, label, autoFocus, onKeyDown, classN
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 onKeyDown={onKeyDown}
-                autoFocus={autoFocus}
+                autoFocus={autoFocus && !narrow}
                 aria-label={label}
                 placeholder={label}
                 className="block min-h-10 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-base shadow-card focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"

@@ -14,6 +14,7 @@ import { formatMoney } from '@/lib/money';
 import { formatExpiry } from '@/lib/qty';
 import { purchaseKeys, usePurchase, type Purchase } from './api';
 import { PayForm, StatusBadge } from './SupplierPage';
+import { printPage } from '@/lib/print';
 
 /** A saved purchase: lines, taxes, payments; edit while a draft, pay or cancel once confirmed. */
 export function PurchasePage() {
@@ -60,7 +61,7 @@ export function PurchasePage() {
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2 print:hidden">
-                    <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                    <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                         {t('common.print')}
                     </Button>
                     {can('purchases.manage') && p.status === 'draft' && (

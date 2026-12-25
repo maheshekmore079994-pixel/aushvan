@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/money';
 import { formatExpiry } from '@/lib/qty';
 import { useBill, type Bill } from './api';
 import { CancelDialog, ReturnDialog } from './ReturnDialogs';
+import { printPage } from '@/lib/print';
 
 /** A saved bill, laid out for an 80 mm receipt printer (it also prints on A4). */
 export function BillPage() {
@@ -52,7 +53,7 @@ export function BillPage() {
                             {t('returns.cancel_button')}
                         </Button>
                     )}
-                    <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                    <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                         {t('common.print')}
                     </Button>
                     {!bill.data.cancelled && (

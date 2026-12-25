@@ -13,9 +13,9 @@ function StatCard({ to, icon: Icon, label, value, note, tone }: CardProps) {
                 <Icon className="size-4.5" aria-hidden />
             </span>
             <span className="min-w-0">
-                <span className="block truncate text-sm text-ink-soft">{label}</span>
+                <span className="block text-sm leading-snug text-ink-soft">{label}</span>
                 <span className="block text-lg font-semibold leading-tight">{value}</span>
-                {note && <span className="block truncate text-xs text-ink-soft">{note}</span>}
+                {note && <span className="block text-xs leading-snug text-ink-soft">{note}</span>}
             </span>
         </Link>
     );

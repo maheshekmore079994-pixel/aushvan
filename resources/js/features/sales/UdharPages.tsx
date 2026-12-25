@@ -13,6 +13,7 @@ import { formatMoney, parseRupees } from '@/lib/money';
 import { useIsNarrow } from '@/lib/screen';
 import { PAYMENT_METHODS, saleKeys, useCustomer, useCustomers, type Customer, type LedgerEntry, type PaymentMethod } from './api';
 import { CustomerForm } from './CustomerPicker';
+import { printPage } from '@/lib/print';
 
 /** Who owes the shop money, largest first. */
 export function UdharPage() {
@@ -134,7 +135,7 @@ export function CustomerPage() {
                     <p className="text-ink-soft">{[c.mobile, c.village].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="flex flex-wrap gap-2 print:hidden">
-                    <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                    <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                         {t('common.print')}
                     </Button>
                     {c.balance_paise > 0 && can('credit.receive') && (

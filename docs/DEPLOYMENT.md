@@ -78,7 +78,11 @@ live outside the repository on the build PC (`F:\Mahesh\aushvan-release.jks`, `F
 D-084). **Keep both safe**: an app signed with another key cannot update the installed one. A phone that still has the
 debug-signed test APK (versionCode 3 or earlier) must uninstall it once before installing the release APK. Raise
 `versionCode` in `mobile/android/app/build.gradle` on every build the owner installs. The launcher icon and splash
-are the app's own icon (`public/icon.svg`), rendered into `mobile/android/app/src/main/res`.
+are the app's own icon (`public/icon.svg`), rendered into `mobile/android/app/src/main/res`. Current build: 1.3.2 /
+versionCode 6 (`F:\Mahesh\releases\AUSHVAN-1.3.2-android.apk`). Printing from the app uses Android's print dialog
+(the app's own `PrinterPlugin`, D-086): any printer service installed on the phone, or "Save as PDF". File exports
+reach the share sheet with the server's file name only when the server exposes `Content-Disposition`
+(`config/cors.php`, cached by `config:cache` on the server).
 
 ## Go-live checklist (any shape)
 

@@ -12,6 +12,7 @@ import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { formatExpiry, formatQty } from '@/lib/qty';
 import { purchaseKeys, useDebitNote, useLots, useSupplierNames, type Lot } from './api';
+import { printPage } from '@/lib/print';
 
 type ChosenLine = { lot: Lot; bucket: 'sellable' | 'unsellable'; qty: string };
 
@@ -228,7 +229,7 @@ export function DebitNotePage() {
                         {n.refund_method && ` (${t(`pay.${n.refund_method}`)})`}
                     </p>
                 </div>
-                <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />} className="print:hidden">
+                <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />} className="print:hidden">
                     {t('common.print')}
                 </Button>
             </div>

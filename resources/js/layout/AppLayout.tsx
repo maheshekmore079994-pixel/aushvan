@@ -230,7 +230,7 @@ export function AppLayout() {
         <div className="flex min-h-dvh">
             <aside
                 className={clsx(
-                    'fixed inset-y-0 left-0 z-40 w-64 shrink-0 flex-col border-r border-line bg-side lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden!',
+                    'pt-safe pb-safe fixed inset-y-0 left-0 z-40 w-64 shrink-0 flex-col border-r border-line bg-side lg:sticky lg:top-0 lg:flex lg:h-dvh print:hidden!',
                     menuOpen ? 'flex' : 'hidden',
                     slim ? 'lg:w-15' : 'lg:w-56',
                 )}
@@ -311,8 +311,9 @@ export function AppLayout() {
             </aside>
             {menuOpen && <div className="fixed inset-0 z-30 bg-rail/40 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
 
-            <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-line bg-white/90 px-3 backdrop-blur lg:px-5 print:hidden">
+            {/* overflow-x-clip: one element wider than a phone would otherwise widen the whole page, and Android's WebView then lays the page out at that width, pushing the fixed bottom bar off the screen (2026-12-25). */}
+            <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
+                <header className="pt-safe sticky top-0 z-20 box-content flex h-12 items-center gap-2 border-b border-line bg-white/90 px-3 backdrop-blur lg:px-5 print:hidden">
                     <button type="button" className="rounded-lg p-2 text-ink-soft hover:bg-ink/5 lg:hidden" onClick={() => setMenuOpen((open) => !open)} aria-label={t('nav.menu')}>
                         <Menu className="size-5" aria-hidden />
                     </button>
@@ -407,7 +408,7 @@ export function AppLayout() {
                         <Outlet />
                     </div>
                 </main>
-                <footer className="mx-auto w-full max-w-[96rem] px-3 pb-24 pt-2 text-center text-xs text-ink-soft sm:px-4 lg:px-5 lg:pb-3 print:hidden">
+                <footer className="pb-bar mx-auto w-full max-w-[96rem] px-3 pt-2 text-center text-xs text-ink-soft sm:px-4 lg:px-5 lg:pb-3 print:hidden">
                     <span className="font-semibold text-ink">{t('app.name')}</span> · {t('app.tagline')} · {t('app.company')}
                 </footer>
 

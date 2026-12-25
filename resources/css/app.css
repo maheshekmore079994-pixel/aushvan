@@ -117,9 +117,37 @@ table tbody tr:hover {
     text-transform: none;
 }
 
-/* Room for the bottom bar on phones, including the iPhone home indicator. */
-.pb-safe {
+/*
+ * Safe areas. Inside the Android app the page runs edge to edge (Capacitor 9): the status bar and the gesture bar
+ * are drawn over the page, and env(safe-area-inset-*) says how much. In a browser the insets are 0. Anything fixed
+ * or sticky at an edge wears one of these; the first phone test had the clock drawn over the search box (2026-12-25).
+ */
+@utility pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+@utility pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Above the phone's bottom bar (h-14) and the gesture bar: the POS total/Pay strip. */
+@utility above-bottom-bar {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Toasts: above the bottom bar on phones. */
+@utility above-toast-bar {
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* The page footer on phones: clear of the bottom bar, the Sell button that rises above it, and the gesture bar. */
+@utility pb-bar {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Dialogs: never taller than the part of the screen the system bars leave free. */
+@utility max-h-safe {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.5rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -206,11 +234,13 @@ dialog::backdrop {
 }
 
 .animate-rise {
-    animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    /* backwards, not both: a finished animation that still fills keeps a transform on the element, and a transform
+       makes the element the containing block of every position:fixed child (the POS Pay strip floated mid-page). */
+    animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 .animate-pop {
-    animation: pop 160ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: pop 160ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     transform-origin: top;
 }
 

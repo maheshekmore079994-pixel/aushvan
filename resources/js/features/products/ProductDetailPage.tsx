@@ -103,7 +103,7 @@ export function ProductDetailPage() {
                 <Tile
                     label={t('products.selling_price')}
                     value={formatMoney(p.selling_price_paise)}
-                    note={`/ ${unit(p.pricing_unit)}${p.mrp_paise > 0 ? ` · MRP ${formatMoney(p.mrp_paise)}` : ''}`}
+                    note={`/ ${unit(p.pricing_unit, 1)}${p.mrp_paise > 0 ? ` · MRP ${formatMoney(p.mrp_paise)}` : ''}`}
                 />
                 <Tile label={t('products.min_stock')} value={p.min_stock_qty > 0 ? show(p.min_stock_qty) : '—'} note={p.tax_rate} />
                 <Tile label={t('stock.not_for_sale')} value={show(p.unsellable_qty)} note={p.rack_location ? `${t('products.rack')}: ${p.rack_location}` : undefined} />

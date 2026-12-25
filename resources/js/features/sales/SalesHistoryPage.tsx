@@ -34,7 +34,7 @@ export function SalesHistoryPage() {
                         type="search"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        autoFocus
+                        autoFocus={!narrow}
                         aria-label={t('sales.search')}
                         placeholder={t('sales.search')}
                         className="block min-h-12 w-full rounded-lg border border-line bg-white pl-10 pr-4"

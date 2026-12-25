@@ -74,6 +74,8 @@ export function PosPage() {
     const searchBox = useRef<HTMLInputElement>(null);
     const { user, can } = useSession();
     const compact = useIsNarrow(1023); // phone or tablet: the bottom bar is showing
+    // Keyboard shortcut hints mean nothing on a phone; the keys still work when a keyboard is attached.
+    const keys = (key: string) => (compact ? '' : ` (${key})`);
     const [cart, setCart] = useState<Cart>(() => loadCart(user.id));
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<PosProduct[]>([]);
@@ -144,7 +146,7 @@ export function PosPage() {
             setQuery('');
             setResults([]);
         }
-        searchBox.current?.focus();
+        if (!compact) searchBox.current?.focus(); // a phone would only raise the keyboard over the bill
         return true;
     }
 
@@ -283,9 +285,9 @@ export function PosPage() {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={onSearchKey}
-                        autoFocus
+                        autoFocus={!compact}
                         aria-label={t('pos.search')}
-                        placeholder={`${t('pos.search')}  (F2)`}
+                        placeholder={compact ? t('pos.search') : `${t('pos.search')}  (F2)`}
                         className="block min-h-14 w-full rounded-lg border-2 border-primary bg-white pl-12 pr-14 text-lg"
                     />
                     {/* On a PC the cursor goes back to the search box, where a plug-in scanner types; on a phone that would only raise the keyboard. */}
@@ -369,7 +371,7 @@ export function PosPage() {
                                                 <option value="base">{unit(p.base_unit)}</option>
                                             </select>
                                         )}
-                                        {!p.allow_loose_sale && <span className="text-ink-soft">{unit(p.pricing_unit)}</span>}
+                                        {!p.allow_loose_sale && <span className="text-ink-soft">{unit(p.pricing_unit, line.qty)}</span>}
 
                                         <div className="flex items-center">
                                             <Button
@@ -382,8 +384,11 @@ export function PosPage() {
                                             <Button variant="secondary" aria-label={t('pos.more')} onClick={() => update(line.key, { qty: line.qty + 1 })} icon={<Plus className="size-5" aria-hidden />} />
                                         </div>
 
-                                        <p className="w-24 text-right text-lg font-bold">{total !== undefined && !problem ? formatMoney(total) : '—'}</p>
-                                        <Button variant="ghost" aria-label={t('pos.remove', { name: p.name })} onClick={() => remove(line.key)} icon={<Trash2 className="size-5 text-danger" aria-hidden />} />
+                                        {/* Total and remove stay together, so a phone wraps them as one piece instead of leaving the bin on its own row. */}
+                                        <div className="ml-auto flex items-center gap-1">
+                                            <p className="w-24 text-right text-lg font-bold">{total !== undefined && !problem ? formatMoney(total) : '—'}</p>
+                                            <Button variant="ghost" aria-label={t('pos.remove', { name: p.name })} onClick={() => remove(line.key)} icon={<Trash2 className="size-5 text-danger" aria-hidden />} />
+                                        </div>
                                     </div>
 
                                     {(discountLimit > 0 || canChangePrice) && (
@@ -495,7 +500,7 @@ export function PosPage() {
                         <Button variant="ghost" aria-label={t('pos.remove_customer')} onClick={() => setCart((c) => ({ ...c, customer: null }))} icon={<X className="size-5" aria-hidden />} />
                     )}
                     <Button variant="secondary" onClick={() => setPickingCustomer(true)}>
-                        {t('pos.customer')} (F4)
+                        {t('pos.customer')}{keys('F4')}
                     </Button>
                 </div>
 
@@ -530,11 +535,11 @@ export function PosPage() {
                 )}
 
                 <Button variant="success" size="lg" disabled={!canPay} onClick={() => setPaying(true)}>
-                    {t('pos.pay')} (F9)
+                    {t('pos.pay')}{keys('F9')}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
                     <Button variant="secondary" disabled={!hasLines} onClick={() => setHolding(true)} icon={<PauseCircle className="size-5" aria-hidden />}>
-                        {t('pos.hold')} (F6)
+                        {t('pos.hold')}{keys('F6')}
                     </Button>
                     <Button variant="secondary" onClick={() => setShowingHeld(true)}>
                         {t('pos.held_bills')} {held.data && held.data.length > 0 ? `(${held.data.length})` : ''}
@@ -554,14 +559,14 @@ export function PosPage() {
                     setHolding(false);
                     setCart(newCart());
                     void queryClient.invalidateQueries({ queryKey: heldKeys.all });
-                    searchBox.current?.focus();
+                    if (!compact) searchBox.current?.focus();
                 }}
             />
             <HeldBillsDialog open={showingHeld} cartBusy={hasLines} onClose={() => setShowingHeld(false)} onResume={resume} />
 
             {/* Phones: the cart can be long, so the total and Pay ride above the bottom bar. */}
             {compact && cart.lines.length > 0 && (
-                <div className="fixed inset-x-0 bottom-14 z-10 flex items-center gap-3 border-t border-line bg-white px-3 py-2 shadow-pop lg:hidden print:hidden">
+                <div className="above-bottom-bar fixed inset-x-0 z-10 flex items-center gap-3 border-t border-line bg-white px-3 py-2 shadow-pop lg:hidden print:hidden">
                     <span className="min-w-0 flex-1">
                         <span className="block text-xs uppercase tracking-wide text-ink-soft">{t('pos.total')}</span>
                         <span className="block text-xl font-bold leading-tight">{formatMoney(totals?.total_paise ?? 0)}</span>

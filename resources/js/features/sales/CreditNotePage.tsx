@@ -5,6 +5,7 @@ import { Alert, Button, Spinner } from '@/components/ui';
 import { useUnitLabel } from '@/features/products/api';
 import { formatMoney } from '@/lib/money';
 import { useCreditNote } from './api';
+import { printPage } from '@/lib/print';
 
 /** A saved return, laid out like the bill so it prints on the same paper. */
 export function CreditNotePage() {
@@ -27,7 +28,7 @@ export function CreditNotePage() {
                     <ArrowLeft className="size-4" aria-hidden />
                     {t('bill.number')} {n.sale.invoice_no}
                 </Link>
-                <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                     {t('returns.print')}
                 </Button>
             </div>

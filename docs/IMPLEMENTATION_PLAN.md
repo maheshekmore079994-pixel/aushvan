@@ -80,13 +80,29 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   the app's origin, was in Sanctum's default stateful list (D-085, `ApiTokenAuthTest`). Release 1.3.1 / versionCode 5
   installed on the phone over USB and copied to `F:\Mahesh\releases\AUSHVAN-1.3.1-android.apk`. The owner's queue is
   `docs/TODO_QUEUE.md`.
-- **Next task:** the owner's own tests of the three packages, then fix whatever they find: (1) phone — the 1.3.1 app
-  is already installed; sign in to the live shop, make a sale with
-  camera scanning, add a product photo from the camera, open a report PDF through the share sheet, sign out; (2) PC —
+- **2026-12-25 (owner's phone walk-through, Android 1.3.2):** the owner signed in on the phone and reported the header
+  under the status bar. Every screen was then driven over USB (`adb` taps, screenshots, and JavaScript evaluated in the
+  app's page over the WebView's remote-debugging port to measure what the eye could not explain). Fixed with tests:
+  safe-area insets for header, drawer, bottom bar, footer, dialogs, toasts and the POS Pay strip (M7); the Pay strip
+  floating mid-page because the page-enter animation kept a `transform` (M8); the keyboard opening by itself on list
+  screens and after each bill item (M9); Print doing nothing in the app — a Printer plugin of our own and `printPage()`
+  on all eleven Print buttons (M10, D-086); shared files all named `export.pdf` — CORS now exposes
+  `Content-Disposition` (M11, `config/cors.php`, `CorsExposeTest`); the product list losing its bottom bar because its
+  toolbar was wider than the phone (M12); unit words, cart-line layout, PC shortcut hints and tile truncation (M16).
+  Checked working on the phone: sign-in kept between launches, dashboard, stock list and product page, product photo
+  from the camera (upload and removal), sale search, quick items, cart, Pay dialog with the Schedule H fields, in-app
+  camera scanner (live stream, torch), udhar list and statement, WhatsApp reminder, reports and a PDF through the share
+  sheet, day closing dialog, purchases, suppliers, expiry alerts, labels, expenses, shop details, users, doctors,
+  roles, lists, both header menus, the Android print dialog. Not done by the tester: completing a sale or opening the
+  day on the live shop database, signing out (the owner's password is needed to sign in again), reading a real
+  barcode. Release 1.3.2 / versionCode 6 at `F:\Mahesh\releases\AUSHVAN-1.3.2-android.apk`. Open: M13–M15.
+- **Next task:** deploy this commit to the live server (`git pull`, `npm run build`, `php artisan config:cache` so the
+  CORS change applies) and install 1.3.2 on the owner's phone; then the owner's remaining phone steps (complete one
+  sale with a real barcode scan, sign out and in) and the rest of `docs/TODO_QUEUE.md` in order: (2) PC —
   unzip `AUSHVAN-1.3.0-windows-connected.zip` and reach the live shop, then `AUSHVAN-1.3.0-windows.zip` on a clean PC in
   local mode (setup, a sale, a backup to a USB stick); (3) decisions waiting for the owner: D-079 (refund of a part-paid
   udhar bill), Q7 (negative supplier balance on "reduce balance"), Y2 (cancelling an expense after the day is closed).
-  After that: Marathi wording review (P3), remaining phone-width tables (Q9), Inno installer when Inno Setup is
+  After that: Marathi wording review (P3), remaining phone-width tables (Q9, M15), Inno installer when Inno Setup is
   installed (D2), Playwright run and performance pass (Phase 8).
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence

@@ -10,6 +10,7 @@ import { useSession } from '@/features/auth/session';
 import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney, parseRupees } from '@/lib/money';
 import { dayKeys, MOVEMENT_TYPES, useDay, useDayHistory, useDaySession, type CashDay, type DayFigures, type MovementType } from './api';
+import { printPage } from '@/lib/print';
 
 function useErrorText() {
     const { t } = useTranslation();
@@ -51,7 +52,7 @@ export function DayPage() {
                         </Button>
                     </Link>
                     {open && (
-                        <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-4" aria-hidden />}>
+                        <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-4" aria-hidden />}>
                             {t('common.print')}
                         </Button>
                     )}
@@ -477,7 +478,7 @@ export function DaySessionPage() {
                 <h1 className="text-xl font-semibold tracking-tight">
                     {t('day.title')} · {new Date(`${d.business_date}T00:00:00`).toLocaleDateString(`${i18n.language}-IN-u-nu-latn`, { dateStyle: 'full' })}
                 </h1>
-                <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-4" aria-hidden />} className="print:hidden">
+                <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-4" aria-hidden />} className="print:hidden">
                     {t('common.print')}
                 </Button>
             </div>

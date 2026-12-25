@@ -12,6 +12,7 @@ import { api, ApiError, NetworkError, newIdempotencyKey } from '@/lib/api';
 import { formatMoney, parseRupees } from '@/lib/money';
 import { CONTACT_ROLES, purchaseKeys, useSupplier, type ContactRole, type SupplierContact, type SupplierDetail } from './api';
 import { DAY_KEYS, SupplierForm } from './SuppliersPage';
+import { printPage } from '@/lib/print';
 
 /** One supplier: what is owed, their people, the statement and their purchases. */
 export function SupplierPage() {
@@ -51,7 +52,7 @@ export function SupplierPage() {
                     {s.drug_licence_no && <p className="text-sm text-ink-soft">{t('suppliers.drug_licence')}: {s.drug_licence_no}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2 print:hidden">
-                    <Button variant="secondary" onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                    <Button variant="secondary" onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                         {t('common.print')}
                     </Button>
                     {can('suppliers.manage') && (

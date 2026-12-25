@@ -53,7 +53,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {canExport && (
                     <DownloadLink
                         href={apiUrl('/products/export')}
@@ -92,7 +92,7 @@ export function ProductsPage({ type, title }: { type?: ProductType; title: strin
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    autoFocus
+                    autoFocus={!narrow} // a phone shows the list first; the keyboard would cover it
                     aria-label={t('products.search')}
                     placeholder={t('products.search')}
                     className="block min-h-10 w-full rounded-lg border border-line bg-white pl-10 pr-12 text-base shadow-card"

@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/money';
 import { formatExpiry } from '@/lib/qty';
 import { useProducts, useUnitLabel, type ProductType } from './api';
 import { TypeBadge } from './badges';
+import { printPage } from '@/lib/print';
 
 type LabelProduct = {
     id: number;
@@ -129,7 +130,7 @@ export function LabelsPage() {
     return (
         <div className="flex flex-col gap-4">
             <PageHeader title={t('labels.title')} subtitle={t('labels.intro')}>
-                <Button variant="success" disabled={labels.length === 0} onClick={() => window.print()} icon={<Printer className="size-5" aria-hidden />}>
+                <Button variant="success" disabled={labels.length === 0} onClick={() => void printPage()} icon={<Printer className="size-5" aria-hidden />}>
                     {t('labels.print_n', { count: labels.length })}
                 </Button>
             </PageHeader>
