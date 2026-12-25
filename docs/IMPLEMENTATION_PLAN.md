@@ -96,14 +96,15 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   roles, lists, both header menus, the Android print dialog. Not done by the tester: completing a sale or opening the
   day on the live shop database, signing out (the owner's password is needed to sign in again), reading a real
   barcode. Release 1.3.2 / versionCode 6 at `F:\Mahesh\releases\AUSHVAN-1.3.2-android.apk`. Open: M13–M15.
-- **Next task:** deploy this commit to the live server (`git pull`, `npm run build`, `php artisan config:cache` so the
-  CORS change applies) and install 1.3.2 on the owner's phone; then the owner's remaining phone steps (complete one
-  sale with a real barcode scan, sign out and in) and the rest of `docs/TODO_QUEUE.md` in order: (2) PC —
-  unzip `AUSHVAN-1.3.0-windows-connected.zip` and reach the live shop, then `AUSHVAN-1.3.0-windows.zip` on a clean PC in
-  local mode (setup, a sale, a backup to a USB stick); (3) decisions waiting for the owner: D-079 (refund of a part-paid
+- **Next task:** the owner's remaining phone steps on 1.3.2 (complete one sale with a real barcode scan, print a bill
+  from the phone, sign out and in); then the rest of `docs/TODO_QUEUE.md` in order: (3) PC — unzip
+  `AUSHVAN-1.3.0-windows-connected.zip` and reach the live shop; (4) `AUSHVAN-1.3.0-windows.zip` on a clean PC in
+  local mode (setup, a sale, a backup to a USB stick); (5) decisions waiting for the owner: D-079 (refund of a part-paid
   udhar bill), Q7 (negative supplier balance on "reduce balance"), Y2 (cancelling an expense after the day is closed).
   After that: Marathi wording review (P3), remaining phone-width tables (Q9, M15), Inno installer when Inno Setup is
   installed (D2), Playwright run and performance pass (Phase 8).
+  (2026-12-25, later: commit 89360c2 deployed to the live server with `npm run build` + `config:cache`; the MariaDB
+  suite passed 523/525 with 2 skipped; the export file name was confirmed in the phone's share sheet.)
 - **Earlier next-task note (owner instruction of 2026-11-26: finish the remaining modules, then host on the friend's cPanel server and demo):**
   owner review items of 2026-11-27 first: a consistency pass over fonts, spacing and card styles on the newer screens, and a livelier dashboard; then POS extras (hold / resume, discount limits per role, price override), the restore screen, the Android APK wrapper (shared directly, no Play Store) once the site is on https; hosting and the demo as soon as the cPanel details arrive. (doctor master, H1 register, expiry actions, licence
   on bills), POS extras (hold/resume, discount limits), restore screen; then the hosted deployment (subdomain on

@@ -7,7 +7,8 @@ One item at a time, top to bottom. Tick when done, note the date. Details for ea
 
 - [ ] **2. Phone test of the app** (owner signed in 2026-12-25; the header sat under the status bar). The tester then
   drove every screen over USB and fixed what it found (KNOWN_ISSUES M7–M12, M16; Android 1.3.2 / versionCode 6 built and
-  installed). Left for the owner on 1.3.2: complete one sale with a real barcode scanned by the camera, print a bill
+  installed; server on 89360c2 since the evening, export names checked from the phone). Left for the owner on 1.3.2:
+  complete one sale with a real barcode scanned by the camera, print a bill
   from the phone (Android print dialog, "Save as PDF" or the shop printer), sign out and sign in again.
 
 ## Next, in order
