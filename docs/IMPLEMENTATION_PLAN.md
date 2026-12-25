@@ -71,8 +71,17 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   script now builds the screens in the repository and copies `public/build` instead of `node_modules` (the Android
   tooling inside it made paths too long). Inno Setup is not installed on the build PC, so these are zips (KNOWN_ISSUES D2).
   Module 15: the audit document, decisions D-079 to D-084, known issues Q7–Q9 and the deployment guide are current.
-- **Next task:** the owner's own tests of the three packages, then fix whatever they find: (1) phone — uninstall the
-  debug test build once, install `F:\Mahesh\releases\AUSHVAN-1.3-android.apk`, sign in to the live shop, make a sale with
+- **2026-12-25 (Android 1.3.1, the owner's phone on USB):** the owner reported 1.3 stuck on "Loading…". Three faults
+  found with `adb` and a debug build signed with the release key, all fixed and checked on the phone: (M4) the token
+  module resolved a promise with the secure-storage plugin, whose proxy `then()` never settles — no timeout could fire;
+  test mocks now behave like real plugins and the old code fails 6 of 9 tests; (M5) the app's stylesheet had no
+  utility classes because Tailwind 4 scans from the Vite root (`mobile/web`), fixed with `@source` lines in `app.css`
+  plus a test; (M6) the live server answered the app's sign-in with "CSRF token mismatch" because `https://localhost`,
+  the app's origin, was in Sanctum's default stateful list (D-085, `ApiTokenAuthTest`). Release 1.3.1 / versionCode 5
+  installed on the phone over USB and copied to `F:\Mahesh\releases\AUSHVAN-1.3.1-android.apk`. The owner's queue is
+  `docs/TODO_QUEUE.md`.
+- **Next task:** the owner's own tests of the three packages, then fix whatever they find: (1) phone — the 1.3.1 app
+  is already installed; sign in to the live shop, make a sale with
   camera scanning, add a product photo from the camera, open a report PDF through the share sheet, sign out; (2) PC —
   unzip `AUSHVAN-1.3.0-windows-connected.zip` and reach the live shop, then `AUSHVAN-1.3.0-windows.zip` on a clean PC in
   local mode (setup, a sale, a backup to a USB stick); (3) decisions waiting for the owner: D-079 (refund of a part-paid

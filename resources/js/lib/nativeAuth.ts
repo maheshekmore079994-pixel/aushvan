@@ -38,9 +38,18 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
     });
 }
 
-async function storage() {
+type SecureStorage = typeof import('capacitor-secure-storage-plugin').SecureStoragePlugin;
+
+/**
+ * The plugin, boxed in an object. A Capacitor plugin is a proxy that answers every property name with a
+ * native call, including `then`: a promise resolved with the plugin itself calls `plugin.then()`, which
+ * fails on the phone ("not implemented on android") and leaves that promise unsettled forever. The app
+ * hung on "Loading…" with no timeout firing because of exactly this (2026-12-25). Never resolve or return a
+ * plugin from an async function; always box it or destructure what you need.
+ */
+async function storage(): Promise<{ plugin: SecureStorage }> {
     const { SecureStoragePlugin } = await withTimeout(import('capacitor-secure-storage-plugin'), STORAGE_TIMEOUT_MS);
-    return SecureStoragePlugin;
+    return { plugin: SecureStoragePlugin };
 }
 
 /** The stored token, or null when none is stored or the phone's storage does not answer. Never throws. */
@@ -48,7 +57,7 @@ export async function loadToken(): Promise<string | null> {
     if (!isNative) return null;
     if (cached !== undefined) return cached;
     try {
-        const plugin = await storage();
+        const { plugin } = await storage();
         cached = (await withTimeout(plugin.get({ key: TOKEN_KEY }), STORAGE_TIMEOUT_MS)).value || null;
     } catch (error) {
         // Nothing stored yet (first launch) or the keystore did not answer: start signed out rather than wait.
@@ -62,7 +71,7 @@ export async function loadToken(): Promise<string | null> {
 export async function saveToken(token: string): Promise<void> {
     cached = token;
     try {
-        await withTimeout((await storage()).set({ key: TOKEN_KEY, value: token }), STORAGE_TIMEOUT_MS);
+        await withTimeout((await storage()).plugin.set({ key: TOKEN_KEY, value: token }), STORAGE_TIMEOUT_MS);
     } catch (error) {
         console.warn('AUSHVAN: could not keep the sign-in on this phone.', error instanceof Error ? error.message : error);
     }
@@ -71,7 +80,7 @@ export async function saveToken(token: string): Promise<void> {
 export async function clearToken(): Promise<void> {
     cached = null;
     try {
-        await withTimeout((await storage()).remove({ key: TOKEN_KEY }), STORAGE_TIMEOUT_MS);
+        await withTimeout((await storage()).plugin.remove({ key: TOKEN_KEY }), STORAGE_TIMEOUT_MS);
     } catch {
         // already gone, or storage not answering: the in-memory copy is gone either way
     }

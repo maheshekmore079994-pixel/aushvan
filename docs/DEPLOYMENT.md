@@ -27,7 +27,7 @@ Steps (details and the exact commands live in the infra repo's README):
 3. **Deploy** (the infra `deploy` script does this): `git pull`, `composer install --no-dev --optimize-autoloader`,
    `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize` (config, routes, views cached).
 4. **`.env` on the server:** `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true`,
-   `SANCTUM_STATEFUL_DOMAINS` = the site's host; mail off unless configured; `BACKUP_LOCAL_DIR` to a folder outside
+   `SANCTUM_STATEFUL_DOMAINS` = the site's host (never bare `localhost`, the Android app's origin, D-085); mail off unless configured; `BACKUP_LOCAL_DIR` to a folder outside
    the web root. Behind Cloudflare or another reverse proxy set `TRUSTED_PROXIES` (the proxy's addresses, or `*`
    when nginx is the only thing in front) so that sign-in rate limits and the audit log see the visitor's address, not
    the proxy's; without it every visitor shares one limit. `APP_TIMEZONE`: the live server was set up with
@@ -71,7 +71,7 @@ produce an installer instead of a zip); the program is unsigned (D6).
 ## Shape D — Android
 
 `npm run mobile:apk:release` builds the signed release APK against the server compiled in by `AUSHVAN_SERVER`
-(`vite.mobile.config.ts`); `npm run mobile:apk` makes a debug build for a quick test. Output:
+(`vite.mobile.config.ts`); `npm run mobile:apk` makes a debug build for a quick test (signed with the same release key when the keystore is present, so it installs over the release build and prints the app console to `adb logcat`). Output:
 `mobile/android/app/build/outputs/apk/release/app-release.apk`. Needs JDK 21, `ANDROID_HOME=F:\Android\Sdk` and
 `mobile/android/keystore.properties` (not committed) pointing at the release keystore; the keystore and its password
 live outside the repository on the build PC (`F:\Mahesh\aushvan-release.jks`, `F:\Mahesh\aushvan-keystore.txt`,

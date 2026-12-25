@@ -5,7 +5,11 @@
 @import '@fontsource/noto-sans-devanagari/700.css';
 @import 'tailwindcss';
 
+/* Explicit sources: automatic detection starts from the Vite root, and the Android build's root is mobile/web,
+   which holds no screens. Without the js folder here the app's stylesheet had no utility classes (2026-12-25). */
+@source '../js';
 @source '../views';
+@source '../../mobile/web';
 
 /*
  * Design tokens — see docs/UI_UX_GUIDELINES.md.

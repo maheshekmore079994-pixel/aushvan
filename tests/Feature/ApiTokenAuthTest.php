@@ -108,4 +108,39 @@ class ApiTokenAuthTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized()->assertJson(['code' => 'account_disabled']);
     }
+
+    /**
+     * The Android app's pages live at https://localhost inside the APK (Capacitor), so that is the Origin of
+     * every request it makes. Sanctum's default stateful list contains "localhost", which made the live server
+     * answer the app's sign-in with "CSRF token mismatch" (419) on 2026-12-25. The app is a bearer client.
+     */
+    public function test_the_android_app_origin_is_never_a_cookie_session(): void
+    {
+        $this->cashier();
+        $app = 'https://localhost';
+
+        $this->withHeader('Origin', $app)->postJson('/api/v1/auth/token', ['username' => 'ravi', 'password' => 'nope'])
+            ->assertStatus(422);
+        $token = $this->withHeader('Origin', $app)
+            ->postJson('/api/v1/auth/token', ['username' => 'ravi', 'password' => 'ravi-pass-123', 'device' => 'Test phone'])
+            ->assertCreated()
+            ->json('token');
+
+        // Writes with the bearer token carry no CSRF token and must not be asked for one.
+        $this->withHeader('Origin', $app)->withToken($token)->postJson('/api/v1/auth/logout')->assertNoContent();
+
+        // The cookie login is refused from that origin, as from any address outside the shop network.
+        $this->withHeader('Origin', $app)->postJson('/api/v1/auth/login', ['username' => 'ravi', 'password' => 'ravi-pass-123'])
+            ->assertForbidden()->assertJson(['code' => 'not_shop_network']);
+    }
+
+    public function test_the_browser_on_the_development_pc_still_gets_a_cookie_session(): void
+    {
+        $this->cashier();
+
+        // config('app.url') is http://localhost:8000 in development; the port keeps it apart from the app's origin.
+        $this->withHeader('Origin', 'http://localhost:8000')
+            ->postJson('/api/v1/auth/login', ['username' => 'ravi', 'password' => 'ravi-pass-123'])
+            ->assertOk();
+    }
 }

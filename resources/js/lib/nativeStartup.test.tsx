@@ -4,6 +4,7 @@
  * The native build is recognised by VITE_API_BASE_URL, which is read when the modules load, so each test
  * stubs the variable and imports the app afresh.
  */
+import { readFile } from 'node:fs/promises';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -16,8 +17,26 @@ const storage = vi.hoisted(() => ({
     set: vi.fn(async () => ({ value: true })),
     remove: vi.fn(async () => ({ value: true })),
 }));
-vi.mock('capacitor-secure-storage-plugin', () => ({ SecureStoragePlugin: storage }));
-vi.mock('@capacitor/device', () => ({ Device: { getInfo: async () => ({ manufacturer: 'Samsung', model: 'SM-A125F' }) } }));
+
+/**
+ * Behaves like a real Capacitor plugin: a proxy that answers *every* property name, including `then`, with
+ * a native call that fails. A promise resolved with such an object calls its `then` and never settles; the
+ * phone app hung on "Loading…" this way on 2026-12-25. Mocking plugins as plain objects hid the bug.
+ */
+const capacitorPlugin = vi.hoisted(
+    () =>
+        <T extends object>(methods: T): T =>
+            new Proxy(methods, {
+                get(target, prop) {
+                    if (prop in target) return target[prop as keyof T];
+                    return () => Promise.reject(new Error(`"Plugin.${String(prop)}()" is not implemented on android`));
+                },
+            }),
+);
+vi.mock('capacitor-secure-storage-plugin', () => ({ SecureStoragePlugin: capacitorPlugin(storage) }));
+vi.mock('@capacitor/device', () => ({
+    Device: capacitorPlugin({ getInfo: async () => ({ manufacturer: 'Samsung', model: 'SM-A125F' }) }),
+}));
 
 const cashier = {
     id: 2,
@@ -89,6 +108,12 @@ afterEach(() => {
 });
 
 describe('Android app start', () => {
+    it('the stylesheet names the screens as Tailwind sources (the app build has another Vite root and found none)', async () => {
+        const css = await readFile('resources/css/app.css', 'utf8'); // Vitest runs from the project root
+        expect(css).toMatch(/@source '\.\.\/js';/);
+        expect(css).toMatch(/@source '\.\.\/\.\.\/mobile\/web';/);
+    });
+
     it('is native with the server address compiled in', async () => {
         const { isNative, apiUrl } = await loadNativeApp();
         expect(isNative).toBe(true);

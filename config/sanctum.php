@@ -21,7 +21,10 @@ return [
     'stateful' => array_values(array_unique(array_merge(
         explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
             '%s%s',
-            'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
+            // Sanctum's default list minus bare 'localhost': https://localhost is the Android app's own origin
+            // (Capacitor), which must stay a plain bearer-token client, never a cookie session with CSRF (D-085).
+            // The browser at http://localhost:8000 is covered by the application URL below.
+            'localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
             Sanctum::currentApplicationUrlWithPort(),
         ))),
         // Phones and other PCs on the shop's own network (private address ranges) may sign in with the
