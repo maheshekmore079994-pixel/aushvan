@@ -130,6 +130,7 @@ Run from the project root.
 | Load the demo shop | `php artisan migrate:fresh` then `php artisan db:seed --class=DemoDataSeeder` (logins `owner` / `pharmacist` / `manager` / `cashier`, password `demo-pass-123`) |
 | Reset local database | `php artisan migrate:fresh` (destroys local data — never on a real shop database) |
 | Android APK | `npm run mobile:apk:release` (signed with the release key named in `mobile/android/keystore.properties`, never committed; `npm run mobile:apk` for a debug build; JDK 21, `ANDROID_HOME=F:\Android\Sdk`; the PC is short of memory: run `npx vitest run --maxWorkers=1` when `npm test` aborts) |
+| Windows package | `powershell -ExecutionPolicy Bypass -File build\windows\make-desktop.ps1 -Version 1.3.2` (local: bundled PHP + SQLite) and the same with `-ServerUrl https://aushvan.trimoragroup.com` (connected). Each writes a zip and, with Inno Setup 6 installed (`winget install JRSoftware.InnoSetup`), `AUSHVAN-Setup-<version>[-connected].exe` into `build/windows/out` (never committed). Test an install with `AUSHVAN-Setup-1.3.2.exe /VERYSILENT`; the launcher it starts from the developer tool is suspended until `NtResumeProcess`. |
 
 All four checks (backend tests, frontend tests, type check, pint) must pass before a task is called done.
 
@@ -160,7 +161,7 @@ All four checks (backend tests, frontend tests, type check, pint) must pass befo
   address in, `AUSHVAN_SERVER`), `capacitor.config.ts`, generated project `mobile/android`. `resources/js/lib/nativeAuth.ts`
   switches the API client to bearer tokens (`POST auth/token`, D-069) inside the app; the browser build is unchanged.
   `npm run mobile:apk:release` → `mobile/android/app/build/outputs/apk/release/app-release.apk` (signed; needs JDK 21, `ANDROID_HOME` and the uncommitted `mobile/android/keystore.properties`); `mobile/gradle.mjs` runs the Gradle wrapper from any shell.
-- `build/windows/` — Windows desktop package: `make-desktop.ps1` (assembles PHP + app + launcher, zip or Inno installer), `launcher/Launcher.cs` (compile with the C# compiler in `C:\Windows\Microsoft.NET\Framework64\v4.0.30319`), `aushvan.iss`.
+- `build/windows/` — Windows desktop package: `make-desktop.ps1` (assembles PHP with OPcache + app + launcher; zip and Inno installer, D-087), `launcher/Launcher.cs` (compile with the C# compiler in `C:\Windows\Microsoft.NET\Framework64\v4.0.30319`), `aushvan.iss`.
 - `resources/js/features/dashboard/charts.tsx` — the only charts; follow the chart rules in `UI_UX_GUIDELINES.md`.
 - `resources/css/app.css` — colour tokens. Use token classes (`bg-primary`, `text-ink-soft`, `border-line`), never raw Tailwind colours such as `bg-blue-600` or `slate-*`.
 - Sidebar entries live in `resources/js/layout/AppLayout.tsx`; add an entry only when its screen works.

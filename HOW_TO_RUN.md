@@ -132,21 +132,27 @@ batch and expiry) — and you are back on the sale screen, where the same scan n
 ## 8. Windows desktop package
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build\windows\make-desktop.ps1 -Version 0.9.0
+powershell -ExecutionPolicy Bypass -File build\windows\make-desktop.ps1 -Version 1.3.2
+powershell -ExecutionPolicy Bypass -File build\windows\make-desktop.ps1 -Version 1.3.2 -ServerUrl https://aushvan.trimoragroup.com
 ```
 
-makes `build\windows\dist\AUSHVAN\` (about 130 MB) and `build\windows\out\AUSHVAN-0.9.0-windows.zip` (about 50 MB;
-with Inno Setup installed it makes `AUSHVAN-Setup-0.9.0.exe` instead). The package carries no data from this
-PC (no database, backups or uploads) and only the three PDF fonts the reports use. On the shop PC: unzip, run `AUSHVAN.exe`.
-The first start takes about a minute (it creates the database), then the app opens in a window; the small
-AUSHVAN window stays in the tray and "Stop and close" stops it. Data: `%LOCALAPPDATA%\AUSHVAN\data\aushvan.sqlite`;
-log: `%LOCALAPPDATA%\AUSHVAN\launcher.log`. The first visit shows the shop setup screen (no demo data).
-Windows shows an "unknown publisher" warning for the unsigned program — "More info → Run anyway".
+The first line makes the **local** package (bundled PHP + SQLite on the PC), the second the **connected** one (the
+launcher opens the live shop). Each run writes `build\windows\dist\AUSHVAN\` (about 132 MB), a zip
+(`build\windows\out\AUSHVAN-1.3.2-windows[-connected].zip`, about 50 MB) and, with Inno Setup 6 installed
+(`winget install JRSoftware.InnoSetup`, once), the installer `AUSHVAN-Setup-1.3.2[-connected].exe` (about 32 MB).
+The package carries no data from this PC (no database, backups or uploads), only the three PDF fonts the reports
+use, and PHP with OPcache (D-087; without it every click waited a second). On the shop PC: run the Setup.exe (no
+administrator needed; it installs under `%LOCALAPPDATA%\Programs\AUSHVAN` with a Start-menu and desktop shortcut),
+or unzip and run `AUSHVAN.exe`. The first start takes a few seconds (it creates the database), then the app opens
+in a window; the small AUSHVAN window stays in the tray and "Stop and close" stops it. Data:
+`%LOCALAPPDATA%\AUSHVAN\data\aushvan.sqlite`; log: `%LOCALAPPDATA%\AUSHVAN\launcher.log`. The first visit shows the
+shop setup screen (no demo data). Windows shows an "unknown publisher" warning for the unsigned program — "More
+info → Run anyway". An update is the newer Setup.exe run over the old one: the data folder is never touched.
 
 ## 9. What NOT to promise in a demo
 
-The Windows **installer** (Setup.exe) is not built — there is a zip (section 8); the Android app is a **debug APK**,
-not a Play Store app, and has no offline mode. Day closing, expenses, purchases, suppliers, backup **and restore**
+The Windows program is unsigned (SmartScreen warning) and serves the PC itself only; the Android app is shared
+as an APK, not through the Play Store, and has no offline mode. Day closing, expenses, purchases, suppliers, backup **and restore**
 (Settings → Backup, owner) are built. Hosting: the live server (`docs/DEPLOYMENT.md`) or a cPanel account
 (`docs/HOSTING_CPANEL.md`). The software has not run on a real printer or on a real phone with real packs. GST
 reports are for information; GST filing and e-invoicing are not implemented. Nothing works without a connection

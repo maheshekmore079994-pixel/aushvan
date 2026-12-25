@@ -1,5 +1,5 @@
 # Builds the AUSHVAN Windows desktop package: a folder with a bundled PHP, the application, and a launcher,
-# then (if Inno Setup is installed) a one-file installer AUSHVAN-Setup-<version>.exe.
+# zipped, and (if Inno Setup is installed) a one-file installer AUSHVAN-Setup-<version>[-connected].exe.
 #
 #   powershell -ExecutionPolicy Bypass -File build\windows\make-desktop.ps1 [-Version 0.9.0] [-PhpDir <folder with php.exe>]
 #                                                                           [-ServerUrl https://aushvan.example.com]
@@ -42,14 +42,23 @@ foreach ($f in $phpFiles) { $p = Join-Path $PhpDir $f; if (Test-Path $p) { Copy-
 # ICU library names carry the version; copy whatever icu*.dll exists.
 Get-ChildItem (Join-Path $PhpDir 'icu*.dll') | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist 'php') -Force }
 $extensions = @('pdo_sqlite', 'sqlite3', 'mbstring', 'intl', 'bcmath', 'gd', 'fileinfo', 'openssl', 'curl', 'zip', 'sodium')
-foreach ($e in $extensions) {
+foreach ($e in $extensions + @('opcache')) {
     $dll = Join-Path $PhpDir "ext\php_$e.dll"
     if (Test-Path $dll) { Copy-Item $dll (Join-Path $dist 'php\ext') }
 }
+if (-not (Test-Path (Join-Path $dist 'php\ext\php_opcache.dll'))) { throw "php_opcache.dll not found in $PhpDir\ext (the desktop build needs it: without it every screen waits a second per request)" }
 
 $ini = @(
     '; AUSHVAN desktop PHP settings',
     'extension_dir = "ext"',
+    # OPcache in the built-in server (the cli-server SAPI, which OPcache serves with opcache.enable alone) cuts an
+    # API answer from about 1 s to about 0.1 s on the shop PC (measured 2026-12-25 on the 1.3.2 package). Each start
+    # of the launcher is a fresh PHP process, so an update never meets a stale cache; timestamps are checked as well.
+    'zend_extension = opcache',
+    'opcache.enable = 1',
+    'opcache.memory_consumption = 64',
+    'opcache.validate_timestamps = 1',
+    'opcache.revalidate_freq = 2',
     'memory_limit = 256M',
     'upload_max_filesize = 10M',
     'post_max_size = 12M',
@@ -57,9 +66,7 @@ $ini = @(
     'date.timezone = Asia/Kolkata',
     'display_errors = Off',
     'log_errors = On',
-    'error_log = "php_errors.log"',
-    '; OPcache is left out: on Windows the built-in web server fails with it (ASLR), and one shop does not need it.',
-    'opcache.enable = 0'
+    'error_log = "php_errors.log"'
 )
 foreach ($e in $extensions) { if (Test-Path (Join-Path $dist "php\ext\php_$e.dll")) { $ini += "extension = $e" } }
 $ini -join "`r`n" | Set-Content (Join-Path $dist 'php\php.ini') -Encoding ascii
@@ -149,21 +156,24 @@ if ($ServerUrl) {
 $size = [math]::Round((Get-ChildItem $dist -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 Step "Package folder ready: $dist ($size MB)"
 
-# 6. The installer, when Inno Setup is available.
-$iscc = @("$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+# 6. The zip (always) and the installer (when Inno Setup is available).
+# The connected package (opens the live server) and the local one (bundled PHP + SQLite) get different names.
+New-Item -ItemType Directory -Force $out | Out-Null
+$flavour = if ($ServerUrl) { '-connected' } else { '' }
+$zip = Join-Path $out "AUSHVAN-$Version-windows$flavour.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path $dist -DestinationPath $zip -CompressionLevel Optimal
+Step "Zip: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB) - unzip anywhere and run AUSHVAN\AUSHVAN.exe"
+
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {
     Step 'Building the installer'
-    New-Item -ItemType Directory -Force $out | Out-Null
-    & $iscc /Q "/DAppVersion=$Version" "/DSourceDir=$dist" "/DOutDir=$out" (Join-Path $PSScriptRoot 'aushvan.iss')
+    $setupName = "AUSHVAN-Setup-$Version$flavour"
+    Remove-Item (Join-Path $out "$setupName.exe") -Force -ErrorAction SilentlyContinue
+    & $iscc /Q "/DAppVersion=$Version" "/DSourceDir=$dist" "/DOutDir=$out" "/DOutBase=$setupName" (Join-Path $PSScriptRoot 'aushvan.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
-    Get-ChildItem $out -Filter '*.exe' | ForEach-Object { Step "Installer: $($_.FullName) ($([math]::Round($_.Length / 1MB)) MB)" }
+    $setup = Get-Item (Join-Path $out "$setupName.exe")
+    Step "Installer: $($setup.FullName) ($([math]::Round($setup.Length / 1MB)) MB) - double-click to install for the current user"
 } else {
-    Step 'Inno Setup not found (winget install JRSoftware.InnoSetup): making a zip instead'
-    New-Item -ItemType Directory -Force $out | Out-Null
-    # The connected package (opens the live server) and the local one (bundled PHP + SQLite) get different names.
-    $flavour = if ($ServerUrl) { '-connected' } else { '' }
-    $zip = Join-Path $out "AUSHVAN-$Version-windows$flavour.zip"
-    if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path $dist -DestinationPath $zip -CompressionLevel Optimal
-    Step "Zip: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB) - unzip anywhere and run AUSHVAN\AUSHVAN.exe"
+    Step 'Inno Setup not found (winget install JRSoftware.InnoSetup): no installer, the zip is the package'
 }

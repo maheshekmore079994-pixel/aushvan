@@ -39,7 +39,7 @@ internal static class Program
         get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductName); }
     }
     private static string DataDir { get { return Path.Combine(LocalDir, "data"); } }
-    private static string LogFile { get { return Path.Combine(LocalDir, "launcher.log"); } }
+    internal static string LogFile { get { return Path.Combine(LocalDir, "launcher.log"); } }
     private static string PortFile { get { return Path.Combine(LocalDir, "port.txt"); } }
     private static string KeyFile { get { return Path.Combine(DataDir, "app.key"); } }
 
@@ -255,7 +255,7 @@ internal static class Program
     {
         for (var i = 0; i < tries; i++)
         {
-            if (server.HasExited) return false;
+            if (server != null && server.HasExited) return false; // connected mode has no local PHP process
             try
             {
                 var request = (HttpWebRequest)WebRequest.Create(url);
@@ -451,21 +451,31 @@ internal sealed class MainForm : Form
     /** Connected mode: check the live server, then open it; the Open button retries after a network problem. */
     private void ConnectToServer()
     {
-        Invoke(new Action(() => { open.Enabled = false; }));
+        OnUi(new Action(() => { open.Enabled = false; }));
         var worker = new Thread(() =>
         {
-            Report("Connecting to " + Program.ServerUrl + "…");
-            var up = Program.ServerReachable();
-            Invoke(new Action(() => { open.Enabled = true; }));
-            if (up)
+            try
             {
-                Report("Connected to " + Program.ServerUrl + " — the shop's live data. This window can be minimised.");
-                Program.OpenBrowser();
+                Report("Connecting to " + Program.ServerUrl + "…");
+                var up = Program.ServerReachable();
+                OnUi(new Action(() => { open.Enabled = true; }));
+                if (up)
+                {
+                    Report("Connected to " + Program.ServerUrl + " — the shop's live data. This window can be minimised.");
+                    Program.OpenBrowser();
+                }
+                else
+                {
+                    Program.Log("server not reachable: " + Program.ServerUrl);
+                    Report("Cannot reach " + Program.ServerUrl + ". Check the internet, then press Open AUSHVAN.");
+                }
             }
-            else
+            catch (Exception e)
             {
-                Program.Log("server not reachable: " + Program.ServerUrl);
-                Report("Cannot reach " + Program.ServerUrl + ". Check the internet, then press Open AUSHVAN.");
+                // An unhandled exception on a worker thread would end the program without a word.
+                Program.Log("connect failed: " + e);
+                Report("Could not connect. See " + Program.LogFile);
+                OnUi(new Action(() => { open.Enabled = true; }));
             }
         });
         worker.IsBackground = true;
@@ -479,7 +489,7 @@ internal sealed class MainForm : Form
         Program.ServerDied = (message) =>
         {
             Report("Stopped: " + message);
-            Invoke(new Action(() => { open.Enabled = false; Show(); WindowState = FormWindowState.Normal; }));
+            OnUi(new Action(() => { open.Enabled = false; Show(); WindowState = FormWindowState.Normal; }));
         };
         var worker = new Thread(() =>
         {
@@ -502,19 +512,34 @@ internal sealed class MainForm : Form
             {
                 Program.Log("problem: " + problem);
                 Report("Could not start.");
-                Invoke(new Action(() => MessageBox.Show(this, problem, "AUSHVAN", MessageBoxButtons.OK, MessageBoxIcon.Error)));
+                OnUi(new Action(() => MessageBox.Show(this, problem, "AUSHVAN", MessageBoxButtons.OK, MessageBoxIcon.Error)));
                 return;
             }
             Report("Running at " + Program.Url + " — this window can be minimised.");
-            Invoke(new Action(() => { open.Enabled = true; }));
+            OnUi(new Action(() => { open.Enabled = true; }));
             Program.OpenBrowser();
         });
         worker.IsBackground = true;
         worker.Start();
     }
 
+    /**
+     * Runs a change on the UI thread while the window still exists. A worker thread may finish after
+     * "Stop and close": then there is nothing to update, and it must not throw (an unhandled exception on a
+     * worker thread ends the program without a word).
+     */
+    private void OnUi(Action action)
+    {
+        try
+        {
+            if (IsHandleCreated && !IsDisposed) Invoke(action);
+        }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+
     private void Report(string text)
     {
-        if (IsHandleCreated) Invoke(new Action(() => { status.Text = text; }));
+        OnUi(new Action(() => { status.Text = text; }));
     }
 }

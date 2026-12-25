@@ -58,15 +58,19 @@ database, one cron line that runs `app:ready` and `schedule:run`. Backups downlo
 
 ## Shape C — Windows PC
 
-`build/windows/make-desktop.ps1` makes the package (`HOW_TO_RUN.md` §8). On the shop PC: unzip, run `AUSHVAN.exe`.
-Data in `%LOCALAPPDATA%\AUSHVAN\data`, backups to a USB stick from Settings → Backup (automatic once a day when the
-stick is in). Connected mode (D-068) points the same launcher at a shape A/B server instead:
-`make-desktop.ps1 -ServerUrl https://aushvan.trimoragroup.com` writes `server.txt` and names the zip
-`AUSHVAN-<version>-windows-connected.zip`; without `-ServerUrl` the zip is `AUSHVAN-<version>-windows.zip` (local mode).
-The script builds the screens in the repository (`npm run build`) and copies only `public/build` into the package.
-Built 2026-12-25: both 1.3.0 zips in `build/windows/out` (not committed). Still pending: the owner's test on a clean PC
-and the Inno installer (KNOWN_ISSUES D1, D2; `winget install JRSoftware.InnoSetup` on the build PC makes the script
-produce an installer instead of a zip); the program is unsigned (D6).
+`build/windows/make-desktop.ps1` makes the package (`HOW_TO_RUN.md` §8): a zip and, with Inno Setup on the build
+PC, a per-user installer `AUSHVAN-Setup-<version>.exe` (D-087). On the shop PC: run the Setup.exe (Start-menu and
+desktop shortcut, uninstaller; no administrator) or unzip and run `AUSHVAN.exe`. Data in `%LOCALAPPDATA%\AUSHVAN\data`
+(never touched by install, update or uninstall), backups to a USB stick from Settings → Backup (automatic once a day
+when the stick is in). Connected mode (D-068) points the same launcher at a shape A/B server instead:
+`make-desktop.ps1 -ServerUrl https://aushvan.trimoragroup.com` writes `server.txt` and names the outputs
+`AUSHVAN-<version>-windows-connected.zip` / `AUSHVAN-Setup-<version>-connected.exe`; the connected installer run over a
+local install switches that PC to the live shop, and the local installer run over a connected one switches it back
+(the local data folder is untouched either way). The script builds the screens in the repository (`npm run build`)
+and copies only `public/build` into the package; the bundled PHP runs with OPcache (about 0.1 s per request).
+Built 2026-12-25: 1.3.2 zips and installers in `build/windows/out` (not committed; copies in `F:\Mahesh\releases`).
+The installer was proven on the build PC (first run, update over itself, upgrade of a 26 Nov database); the owner's
+double-click on the shop PC is the remaining step (KNOWN_ISSUES D1); the program is unsigned (D6).
 
 ## Shape D — Android
 

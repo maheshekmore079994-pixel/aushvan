@@ -96,10 +96,22 @@ A feature is ticked only when it meets the definition of done in `CLAUDE.md`.
   roles, lists, both header menus, the Android print dialog. Not done by the tester: completing a sale or opening the
   day on the live shop database, signing out (the owner's password is needed to sign in again), reading a real
   barcode. Release 1.3.2 / versionCode 6 at `F:\Mahesh\releases\AUSHVAN-1.3.2-android.apk`. Open: M13–M15.
-- **Next task:** the owner's remaining phone steps on 1.3.2 (complete one sale with a real barcode scan, print a bill
-  from the phone, sign out and in); then the rest of `docs/TODO_QUEUE.md` in order: (3) PC — unzip
-  `AUSHVAN-1.3.0-windows-connected.zip` and reach the live shop; (4) `AUSHVAN-1.3.0-windows.zip` on a clean PC in
-  local mode (setup, a sale, a backup to a USB stick); (5) decisions waiting for the owner: D-079 (refund of a part-paid
+- **2026-12-25 (Windows 1.3.2 installer, desktop proven; module cross-check):** Inno Setup 6 installed with winget;
+  `make-desktop.ps1` now writes the zip and `AUSHVAN-Setup-1.3.2[-connected].exe` (D-087, KNOWN_ISSUES D2 closed). The
+  local installer was installed silently on the build PC with the old data moved aside and driven through first run,
+  shop setup, product, opening stock, a sale, Marathi PDF, Excel, a verified backup to a folder, a second user and the
+  screens (headless Chrome); then over itself (data kept) and over the 26 Nov database (7 migrations). Found and fixed:
+  every API answer took about 1 s because the package had no OPcache (now 0.1 s, D10); the connected launcher crashed
+  on start with a NullReferenceException (never run before, D12); `POST setup` answered 500 after making the shop when
+  the request had no session, which is the Android app's case (`AuthTest`). `GET products/labels` is readable by every
+  signed-in user on purpose (no cost fields; `AuditStockPurchasesTest` asserts it), only the Labels screen is hidden. Module cross-check (agent, read-only): every audited module has backend, UI,
+  route, backend and frontend tests; no sidebar entry leads to a placeholder; 0 of 119 API routes untested; MVP gaps
+  without a KNOWN_ISSUES row (G7 stock at MRP, Q4/Q6 buyer GSTIN, section-O report variants) now recorded; operator
+  guide gained sections for hold/discount/photos, suppliers and expenses, reports/labels/import and settings.
+  Packages: `F:\Mahesh\releases\AUSHVAN-Setup-1.3.2.exe`, `-connected.exe` and both zips.
+- **Next task:** the owner's steps, in `docs/TODO_QUEUE.md` order: (2) phone — one sale with a real barcode scan, print a
+  bill, sign out and in; (3) shop PC — `AUSHVAN-Setup-1.3.2-connected.exe` (live shop); (4) a spare PC —
+  `AUSHVAN-Setup-1.3.2.exe` in local mode (setup, a sale, a backup to a USB stick); (5) decisions waiting for the owner: D-079 (refund of a part-paid
   udhar bill), Q7 (negative supplier balance on "reduce balance"), Y2 (cancelling an expense after the day is closed).
   After that: Marathi wording review (P3), remaining phone-width tables (Q9, M15), Inno installer when Inno Setup is
   installed (D2), Playwright run and performance pass (Phase 8).
@@ -306,7 +318,9 @@ Exit: a user can set up the shop, log in, switch language, manage users; tests g
 - [x] Launcher `AUSHVAN.exe`: first-run key and migrations, data in %LOCALAPPDATA%\AUSHVAN\data, server on 127.0.0.1, app window, tray, log, PHP dies with the launcher
 - [x] Backup to USB (D3) — Settings → Backup, D-059; the launcher keeps local copies in `%LOCALAPPDATA%\AUSHVAN\backups`
 - [x] Package size (D5): 131 MB / 50 MB zip after dropping the unused mPDF fonts (D-060); the zip carries no development data
-- [ ] Owner runs the zip on a clean Windows PC (D1); Inno installer (D2)
+- [x] Inno installer (D2): `AUSHVAN-Setup-<version>[-connected].exe`, 2026-12-25 (D-087); PHP with OPcache (about 0.1 s per request instead of 1 s); connected-mode crash fixed (D12)
+- [x] Installer proven on the build PC 2026-12-25: first run, update over itself, schema upgrade of a 26 Nov database, connected mode reaching the live shop (D1)
+- [ ] Owner runs `AUSHVAN-Setup-1.3.2.exe` on the shop PC by double-click (SmartScreen warning, D6)
 
 - [ ] Proof of concept: NativePHP vs local-server install on the target PC; measure and decide
 - [ ] SQLite production configuration; local backup to USB + off-site upload

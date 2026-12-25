@@ -51,6 +51,18 @@ class AuthTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
+    public function test_setup_from_outside_the_shop_network_still_makes_the_shop(): void
+    {
+        // The Android app (origin https://localhost) carries no session: the shop is made and the owner signs in
+        // with a token afterwards; nothing answers 500.
+        $this->withHeader('Origin', 'https://localhost')->postJson('/api/v1/setup', $this->setup)
+            ->assertCreated()->assertJsonPath('username', 'asha');
+
+        $this->withHeader('Origin', 'https://localhost')
+            ->postJson('/api/v1/auth/token', ['username' => 'asha', 'password' => 'secret-pass-1', 'device' => 'phone'])
+            ->assertCreated()->assertJsonStructure(['token']);
+    }
+
     public function test_setup_validates_input(): void
     {
         $this->postJson('/api/v1/setup', ['password' => 'short', 'password_confirmation' => 'short'] + $this->setup)

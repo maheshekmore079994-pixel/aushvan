@@ -39,8 +39,12 @@ class AuthController extends Controller
 
         $owner = $setUpShop->handle($request->validated());
 
-        Auth::guard('web')->login($owner);
-        $request->session()->regenerate();
+        // The browser on the shop network gets a session at once; a request without one (the Android app, a
+        // script) has made the shop all the same and signs in with a token next.
+        if ($request->hasSession()) {
+            Auth::guard('web')->login($owner);
+            $request->session()->regenerate();
+        }
 
         return response()->json($this->profile($owner), 201);
     }

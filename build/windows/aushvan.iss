@@ -1,4 +1,4 @@
-; Inno Setup script for the AUSHVAN Windows installer. Built by make-desktop.ps1, which passes the defines.
+﻿; Inno Setup script for the AUSHVAN Windows installer. Built by make-desktop.ps1, which passes the defines.
 ; Installs for the current user (no administrator needed) under %LOCALAPPDATA%\Programs\AUSHVAN; the shop's
 ; data lives in %LOCALAPPDATA%\AUSHVAN\data and is never touched by install, update or uninstall.
 #ifndef AppVersion
@@ -6,6 +6,9 @@
 #endif
 #ifndef SourceDir
   #define SourceDir "dist\AUSHVAN"
+#endif
+#ifndef OutBase
+  #define OutBase "AUSHVAN-Setup-" + AppVersion
 #endif
 #ifndef OutDir
   #define OutDir "out"
@@ -22,7 +25,7 @@ DefaultGroupName=AUSHVAN
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutDir}
-OutputBaseFilename=AUSHVAN-Setup-{#AppVersion}
+OutputBaseFilename={#OutBase}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -43,6 +46,11 @@ Name: "{autodesktop}\AUSHVAN"; Filename: "{app}\AUSHVAN.exe"
 
 [Run]
 Filename: "{app}\AUSHVAN.exe"; Description: "Start AUSHVAN"; Flags: nowait postinstall skipifsilent
+
+[InstallDelete]
+; The connected flavour ships server.txt; the local flavour must take it away again when it is installed
+; over a connected install, or the PC would keep opening the live server.
+Type: files; Name: "{app}\server.txt"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app\storage\framework"

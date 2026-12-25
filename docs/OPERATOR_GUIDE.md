@@ -38,6 +38,43 @@ they paid; the rest comes off their udhar, and the screen tells you the split be
 - **Remind on WhatsApp** sends a polite reminder with the balance.
 - The customer's statement can be printed from the same page.
 
+## While billing: hold, discount, photos
+
+- **Hold** (a customer went to fetch money): press **Hold**, type the customer's name or a note. **Held bills** brings
+  it back on any counter. Stock is not reserved while a bill is on hold.
+- **Discount:** type the % on the line; the screen shows the most you may give ("up to 5%"). The owner sets that
+  limit under Settings → Shop details; a role with "discount override" may give more, and one with "price override" may
+  type a different price. No discount box means the shop allows none.
+- **Photos:** a product can carry a photo (product page), a purchase the supplier's **Invoice photo / scan**, and a
+  Schedule H bill the **Prescription photo** (bill page). Take them with the phone's camera; they stay on the server.
+
+## Suppliers and expenses
+
+- **Suppliers:** one page per supplier with the people who come (MR, sales, delivery) and their visit day; "Visiting
+  today" shows on the list. **Pay supplier** records what was paid against the purchases.
+- **Expenses:** tea, transport, electricity. **Expenses → Add expense**, choose the head, the amount and "what for".
+  Cash expenses come out of the drawer and show in Day Closing. A wrong expense is **cancelled** with a reason, never
+  deleted; it stays in the list struck out.
+
+## Reports, exports and labels
+
+- **Reports:** open a report, choose the dates (Today, This month, or From/To), then **Print**, **Excel**, **PDF** or
+  **CSV**. On the phone the file opens in the share sheet (WhatsApp, Drive, email).
+- **Barcode labels:** Stock → **Barcode Labels**. Add products, type how many stickers each, choose the sticker
+  size, **Print labels**. A product without a barcode gets one with **Make barcode**. Print one page first and
+  hold it against the sticker paper.
+- **Import products:** Products → **Import**. Download the template, fill one row per product in Excel, save as CSV,
+  **Check** (every problem is shown in words), then **Import**. All rows go in together or none.
+
+## Settings (owner)
+
+- **Shop details:** name, address, GST mode and number, drug licence numbers, bill footer. These print on every bill.
+- **Lists:** categories, GST rates, units and drug schedules offered on the product form. Something in use can be
+  renamed but not removed.
+- **Doctors:** the doctors offered on the prescription step; a new one can also be saved while billing.
+- **Users** and **Roles:** one user per person; see "Who may do what" below.
+- **Backup:** see "Every evening". **Restore** (owner only, password and the word RESTORE) puts a backup back.
+
 ## Every evening
 
 1. **Day Closing → Close day.** Count the drawer, type the amount; the screen shows the difference, if any.

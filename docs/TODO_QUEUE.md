@@ -13,10 +13,10 @@ One item at a time, top to bottom. Tick when done, note the date. Details for ea
 
 ## Next, in order
 
-- [ ] 3. Windows connected package (`build\windows\out\AUSHVAN-1.3.0-windows-connected.zip`): unzip, run `AUSHVAN.exe`,
-  reach the live shop.
-- [ ] 4. Windows local package (`AUSHVAN-1.3.0-windows.zip`) on a clean PC: setup, a sale, a backup to a USB stick
-  (KNOWN_ISSUES D1).
+- [ ] 3. Owner: run `F:\Mahesh\releases\AUSHVAN-Setup-1.3.2-connected.exe` on the shop PC ("More info → Run anyway"), it
+  installs for the current user and opens the live shop; the tester proved it on the build PC on 2026-12-25 (D12 fixed).
+- [ ] 4. Owner: `AUSHVAN-Setup-1.3.2.exe` (local mode, no internet) on a spare PC: setup, a sale, a backup to a USB stick
+  (KNOWN_ISSUES D1; the same steps passed on the build PC on 2026-12-25).
 - [ ] 5. Owner decisions: D-079 (refund of a part-paid udhar bill), Q7 (negative supplier balance on "reduce balance"),
   Y2 (cancelling an expense after the day is closed).
 - [ ] 6. Marathi wording review with a native speaker (P3).
@@ -25,7 +25,8 @@ One item at a time, top to bottom. Tick when done, note the date. Details for ea
 - [ ] 9. Printer test on the shop's own printer: a bill, a label sheet, a report PDF (B4, R1) — from the PC and from the
   phone's print dialog.
 - [ ] 10. Playwright run and performance pass (Phase 8).
-- [ ] 11. Small things seen on the phone, not blocking: the "Similar products" hint is loose for short names (M14).
+- [ ] 11. Small things seen on the phone, not blocking: the "Similar products" hint is loose for short names (M14); a shop
+  set up from inside the app has to sign in once afterwards (M17).
 
 ## Done
 
