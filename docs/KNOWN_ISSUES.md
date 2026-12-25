@@ -9,6 +9,7 @@ Updated 2026-12-09 (stale rows from earlier phases struck through with the date 
 | E1 | ~~MySQL/MariaDB is not installed on the development PC.~~ Closed 2026-11-19: MariaDB 10.10 (WAMP) runs the suite (P1); development uses MySQL since 2026-12-06 (D-067). | — | — |
 | E2 | PHP extensions checked 2026-11-11: `pdo_sqlite`, `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`, `bcmath`, `fileinfo`, `sodium` are all loaded. | None. | Closed. |
 | E3 | Node 26 with Vite 8: build and tests run without problems (2026-11-11). | None. | Closed. |
+| E4 | The full frontend suite sometimes times out two redirect tests on this PC ("sends anyone who is not an owner back to the dashboard" in `reports.test.tsx`, "offers no restore to a manager" in `backup.test.tsx`) when a run takes over four minutes; both pass at once when run alone (2026-12-25). | A red run that is not a code fault. | Rerun the two files alone before investigating; raise their `waitFor` timeout if it recurs. |
 
 ## Phase 1 limitations
 
